@@ -1,0 +1,131 @@
+package io.github.hypercar.net
+
+/** Atomic request ownership and association delivery, independent of mutable network capabilities. */
+internal class WifiRequestAssociation<O : Any, N : Any>(private var attempt: Long = 0) {
+    private var callback: O? = null
+    private var unavailableSignal: java.util.concurrent.atomic.AtomicBoolean? = null
+    private var association: N? = null
+    private var finished = false
+    private var delivery = 0L
+    private val monitoredLosses = mutableMapOf<N, ArrayDeque<ObservedLoss>>()
+
+    interface MonitorLoss {
+        fun confirm()
+        fun retain()
+    }
+
+    private inner class ObservedLoss(val observedAttempt: Long, val observedDelivery: Long, val network: N) : MonitorLoss {
+        override fun confirm() = synchronized(this@WifiRequestAssociation) {
+            if (attempt == observedAttempt && delivery == observedDelivery && association == network)
+                association = null
+        }
+
+        override fun retain() = synchronized(this@WifiRequestAssociation) {
+            // A redelivery or adoption can precede the older specifier onLost. Keep its
+            // marker in that case. An uninterrupted, verified delivery has no loss to consume.
+            if (attempt == observedAttempt && delivery == observedDelivery && association == network) {
+                val pending = monitoredLosses[network]
+                pending?.remove(this)
+                if (pending?.isEmpty() == true) monitoredLosses.remove(network)
+            }
+        }
+    }
+
+    @Synchronized fun register(owner: O): Boolean {
+        if (finished || callback != null) return false
+        callback = owner
+        return true
+    }
+    @Synchronized fun owner(): O? = callback
+    @Synchronized fun current(owner: O, expectedAttempt: Long?): Boolean =
+        callback === owner && (expectedAttempt == null || attempt == expectedAttempt)
+    /** Register before requestNetwork. A later registration never resets this callback's signal. */
+    @Synchronized fun watchUnavailable(): () -> Boolean {
+        check(callback != null && unavailableSignal == null)
+        val signal = java.util.concurrent.atomic.AtomicBoolean()
+        unavailableSignal = signal
+        return signal::get
+    }
+    @Synchronized fun network(): N? = association
+    @Synchronized fun networkFor(owner: O, expectedAttempt: Long? = null): N? =
+        association.takeIf { current(owner, expectedAttempt) }
+    data class Delivery(val attempt: Long, val sequence: Long)
+    @Synchronized fun deliveryOf(network: N): Delivery? = if (owns(network)) Delivery(attempt, delivery) else null
+    @Synchronized fun unchangedSince(token: Delivery): Boolean =
+        !finished && attempt == token.attempt && delivery == token.sequence && callback != null
+    @Synchronized fun owns(network: N): Boolean = callback != null && association == network
+    @Synchronized fun available(owner: O, network: N): Boolean {
+        if (callback !== owner || unavailableSignal?.get() == true) return false
+        delivery++
+        association = network
+        return true
+    }
+    @Synchronized fun unavailable(owner: O): Boolean {
+        if (callback !== owner || association != null) return false
+        return unavailableSignal?.compareAndSet(false, true) ?: true
+    }
+    @Synchronized fun adopt(network: N, nextAttempt: Long, claimLease: () -> Boolean): Boolean {
+        if (!owns(network) || !claimLease()) return false
+        attempt = nextAttempt
+        return true
+    }
+
+    @Synchronized fun monitorLost(monitorAttempt: Long, network: N): MonitorLoss? {
+        if (attempt != monitorAttempt || association != network) return null
+        val pending = monitoredLosses.getOrPut(network) { ArrayDeque() }
+        return pending.lastOrNull()?.takeIf { it.observedAttempt == attempt && it.observedDelivery == delivery }
+            ?: ObservedLoss(attempt, delivery, network).also(pending::addLast)
+    }
+
+    @Synchronized fun lost(owner: O, network: N, boundFallback: Boolean = false): Long? {
+        if (callback !== owner) return null
+        val monitored = monitoredLosses[network]?.let { pending ->
+            val first = pending.removeFirst()
+            if (pending.isEmpty()) monitoredLosses.remove(network)
+            first
+        }
+        if (monitored != null && (monitored.observedAttempt != attempt || monitored.observedDelivery != delivery)) return null
+        if (association != network && (association != null || (!boundFallback && monitored == null))) return null
+        association = null
+        return attempt
+    }
+    @Synchronized fun cancelPending(owner: O, expectedAttempt: Long? = null): O? {
+        if (!current(owner, expectedAttempt) || association != null) return null
+        return release()
+    }
+
+    /** Settle the original wait in one decision with onAvailable and lease adoption.
+     * A delivered handle belongs to the Wi-Fi lifetime, even before DHCP completes. */
+    fun settlePending(owner: O, expectedAttempt: Long, unregister: (O) -> Unit): N? {
+        synchronized(this) {
+            if (!current(owner, expectedAttempt)) return null
+            association?.let { return it }
+            release()
+        }
+        unregister(owner)
+        return null
+    }
+    @Synchronized fun release(): O? {
+        val previous = callback
+        callback = null
+        unavailableSignal = null
+        association = null
+        monitoredLosses.clear()
+        return previous
+    }
+
+    /** Decide under the same lock as onAvailable. Run Android cleanup after releasing the lock. */
+    fun finish(keepConnected: Boolean, cleanup: (O?) -> Unit): N? =
+        finish(keepConnected, null, cleanup)
+
+    fun finish(keepConnected: Boolean, expectedAttempt: Long?, cleanup: (O?) -> Unit): N? {
+        val detached = synchronized(this) {
+            if (expectedAttempt != null && attempt != expectedAttempt) return null
+            if (keepConnected) association?.let { return it }
+            finished = true
+            release()
+        }
+        cleanup(detached)
+        return null
+    }
+}

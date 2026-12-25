@@ -1,0 +1,321 @@
+package io.github.hypercar.iap2
+
+import io.github.hypercar.headunit.HeadUnitProfiles
+import java.util.UUID
+import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+
+/** Record only service categories. An ACTION_UUID broadcast may itself reflect Android's cache. */
+internal fun bmwUuidSummary(uuids: List<UUID>?): String {
+    if (uuids == null) return "uuid_count=unknown services=unknown"
+    val services = uuids.mapNotNull {
+        when (it) {
+            Iap2Bluetooth.ACCESSORY_IAP2_UUID -> "caff"
+            Iap2Bluetooth.IPHONE_IAP2_UUID -> "cafe"
+            CarPlayBluetoothMarker.Service.PHONE.uuid -> "phone"
+            CarPlayBluetoothMarker.Service.DISCOVERY.uuid -> "discovery"
+            else -> when (it.toString().removeSuffix("-0000-1000-8000-00805f9b34fb")) {
+                "0000111e", "0000111f" -> "hfp"
+                "0000110a", "0000110b", "0000110d" -> "a2dp"
+                else -> null
+            }
+        }
+    }.distinct()
+    return "uuid_count=${uuids.size} services=$services"
+}
+
+/**
+ * ACTION_UUID has no request ID. The receiver only wakes the IO worker. A positive
+ * result requires the target's current cache, and a late negative must not consume
+ * the confirmation window. Remember a positive hint even if notifications coalesce.
+ */
+internal class Id85UuidQuery(val round: Int, private val nowMs: () -> Long = { System.nanoTime() / 1_000_000L }) {
+    private data class Notification(val uuids: List<UUID>?, val elapsed: Long)
+    private val pending = ArrayBlockingQueue<Notification>(1)
+    private var started: Long? = null
+    @Volatile private var closed = false
+    @Volatile private var sawCaff = false
+    var cacheRechecks = 0
+        private set
+    var lastUuids: List<UUID>? = null
+        private set
+    var responseMs: Long? = null
+        private set
+    var notifications = 0
+        private set
+
+    @Synchronized fun arm(): Boolean {
+        if (closed || started != null) return false
+        started = nowMs()
+        return true
+    }
+
+    @Synchronized fun report(uuids: List<UUID>?) {
+        val start = started ?: return
+        if (closed) return
+        if (uuids?.contains(Iap2Bluetooth.ACCESSORY_IAP2_UUID) == true) sawCaff = true
+        pending.clear()
+        pending.offer(Notification(uuids, nowMs() - start))
+    }
+
+    @Synchronized fun close() {
+        closed = true
+        pending.clear()
+        pending.offer(Notification(null, 0))
+    }
+
+    fun await(timeoutMs: Long, current: () -> Boolean, cached: () -> Boolean): String {
+        val deadline = (started ?: return "not-started") + timeoutMs
+        var result = "timeout"
+        var retryMs = 50L
+        while (!closed && current()) {
+            val remaining = deadline - nowMs()
+            // A single ACTION_UUID may precede the cache write. Wait interruptibly
+            // for either another broadcast or a cache check, never restart SDP.
+            val waitMs = if (sawCaff) minOf(remaining, retryMs) else remaining
+            val event = if (waitMs > 0) pending.poll(waitMs, TimeUnit.MILLISECONDS) else null
+            if (closed || !current()) return "cancelled"
+            if (event != null) {
+                notifications++
+                lastUuids = event.uuids
+                responseMs = event.elapsed
+            } else if (sawCaff) {
+                cacheRechecks++
+                retryMs = minOf(250L, retryMs * 2)
+            }
+            val present = cached()
+            if (closed || !current()) return "cancelled"
+            if (present) return "present"
+            if (event == null) {
+                if (waitMs < remaining) continue
+                return result
+            }
+            result = when {
+                sawCaff -> "unconfirmed"
+                event.uuids == null -> "unknown"
+                else -> "absent"
+            }
+            if (round == 1 && result == "absent" && event.elapsed in 0..BmwCaffProbe.QUICK_ABSENT_MS)
+                return result
+        }
+        return "cancelled"
+    }
+}
+
+/** One opportunity per connection attempt, even when the ordinary profiles reconnect. */
+internal class BmwCaffProbe(
+    val attempt: Long,
+    val inboundGraceMs: Long = NORMAL_GRACE_MS,
+    val id85FirstPair: Boolean = false,
+) {
+    companion object {
+        const val NORMAL_GRACE_MS = 3_000L
+        const val CTRL_GRACE_MS = 15_000L
+        const val DEFAULT_SDP_MS = 2_500L
+        private const val ID6_SDP_MS = 7_000L
+        const val QUICK_ABSENT_MS = 100L
+        const val CONFIRM_DELAY_MS = 1_000L
+
+        fun isId85FirstPair(profile: String, compatibility: Boolean, paired: Boolean, credential: Boolean) =
+            profile == HeadUnitProfiles.BMW_ID85.id && !compatibility && !paired && !credential
+
+        fun target(profile: String, explicit: String?, hint: String?, bonded: Set<String>, knownBmw: Set<String>): String? {
+            if (profile != HeadUnitProfiles.BMW_ID85.id && profile != HeadUnitProfiles.BMW_ID6.id) return null
+            if (!explicit.isNullOrBlank()) return bonded.firstOrNull { it.equals(explicit, true) }
+            if (profile == HeadUnitProfiles.BMW_ID6.id) return null
+            val eligible = bonded.intersect(knownBmw)
+            return eligible.firstOrNull { it.equals(hint, true) } ?: eligible.singleOrNull()
+        }
+    }
+    private var peer: String? = null
+    private var lastConnectedPeer: String? = null
+    private var ctrlReadySince: Long? = null
+    private var connectedSince = 0L
+    @Volatile var attempted = false
+        private set
+    @Volatile var finished = false
+        private set
+    @Volatile var cancelled = false
+        private set
+    private var closePending: (() -> Unit)? = null
+    private var advertised = false
+    private enum class Dial { READY, CONNECTING, CONNECTED }
+    private var dial = Dial.READY
+    private var uuidQuery: Id85UuidQuery? = null
+    private var ctrlReadyLast = false
+    private var ordinarySince = 0L
+
+    enum class Decision { WAIT, ENTER_CTRL_GRACE, DIAL }
+
+    @Synchronized fun newUuidQuery(): Id85UuidQuery? {
+        if (!id85FirstPair || !attempted || finished || advertised) return null
+        val previous = uuidQuery
+        if (previous?.round == 2) return null
+        previous?.close()
+        return Id85UuidQuery((previous?.round ?: 0) + 1).also { uuidQuery = it }
+    }
+
+    // Cancellation wakes both the ordinary SDP wait and the first-pair delay.
+    @Volatile internal var sdpDone = CountDownLatch(1)
+        private set
+
+    @Synchronized private fun beginConfirmation(): CountDownLatch? {
+        if (finished) return null
+        return CountDownLatch(1).also { sdpDone = it }
+    }
+
+    internal data class Service(val result: String, val source: String)
+
+    internal fun resolveService(
+        id6: Boolean,
+        compatibility: Boolean,
+        current: () -> Boolean,
+        cached: () -> Boolean,
+        nowMs: () -> Long = { System.nanoTime() / 1_000_000L },
+        confirmOnline: () -> Boolean = { true },
+        onQuickAbsent: (Long) -> Unit = {},
+        waitForConfirmation: (CountDownLatch, Long) -> Boolean = { latch, delay ->
+            try {
+                !latch.await(delay, TimeUnit.MILLISECONDS)
+            } catch (_: InterruptedException) {
+                Thread.currentThread().interrupt()
+                false
+            }
+        },
+        fetch: (Long) -> String,
+    ): Service {
+        val id6Fallback = id6 && !compatibility
+        fun active() = !finished && current()
+        if (!active()) return Service("cancelled", "none")
+        if (!compatibility && cached()) {
+            return Service(if (active()) "present" else "cancelled", "uuid-cache")
+        }
+        if (id85FirstPair && !active()) return Service("cancelled", "none")
+        val canConfirm = id85FirstPair && !id6 && !compatibility
+        val started = if (canConfirm) nowMs() else 0L
+        val result = fetch(if (id6Fallback) ID6_SDP_MS else DEFAULT_SDP_MS)
+        val elapsed = if (canConfirm) uuidQuery?.responseMs ?: (nowMs() - started) else 0L
+        if (!active()) return Service("cancelled", "uuid-fetch")
+        if (canConfirm && result == "absent" && elapsed in 0..QUICK_ABSENT_MS) {
+            val latch = beginConfirmation() ?: return Service("cancelled", "uuid-fetch")
+            onQuickAbsent(elapsed)
+            if (!waitForConfirmation(latch, CONFIRM_DELAY_MS) || !active() || !confirmOnline() || !active())
+                return Service("cancelled", "confirmation-delay")
+            val hit = cached()
+            if (!active()) return Service("cancelled", "confirmation-cache")
+            if (hit) return Service("present", "confirmation-cache")
+            val confirmed = fetch(DEFAULT_SDP_MS)
+            return Service(if (active()) confirmed else "cancelled", "confirmation-fetch")
+        }
+        // A late platform cache update may outlive ACTION_UUID. Never override an explicit absence.
+        if (id6Fallback && result == "timeout" && cached()) {
+            return Service(if (active()) "present" else "cancelled", "uuid-cache-after-timeout")
+        }
+        return Service(result, "uuid-fetch")
+    }
+
+    /** The caller proves ctrlReady belongs to this attempt's target and current network.
+     * Give that listener time even while classic is offline, then retain a fresh inbound
+     * window before one dial. An actual invite/inbound cancels the probe separately. */
+    @Synchronized fun poll(connectedPeer: String?, now: Long, ctrlReady: Boolean): Decision {
+        if (finished || attempted) return Decision.WAIT
+        if (peer != connectedPeer) {
+            if (connectedPeer != null) {
+                if (lastConnectedPeer != null && lastConnectedPeer != connectedPeer) ctrlReadySince = null
+                lastConnectedPeer = connectedPeer
+            }
+            peer = connectedPeer
+            connectedSince = now
+            ordinarySince = now
+            ctrlReadyLast = false
+        }
+        if (!ctrlReady) ctrlReadySince = null
+        else if (ctrlReadySince == null) ctrlReadySince = now
+        if (connectedPeer == null) return Decision.WAIT
+        val enteringCtrl = ctrlReady && !ctrlReadyLast
+        if (!ctrlReady && ctrlReadyLast) ordinarySince = now
+        ctrlReadyLast = ctrlReady
+        val windowOnline = now - connectedSince
+        val ctrlGraceExpired = ctrlReadySince?.let { now - it >= CTRL_GRACE_MS } == true
+        if (windowOnline < inboundGraceMs ||
+                (windowOnline < CTRL_GRACE_MS && !ctrlGraceExpired &&
+                    (ctrlReady || now - ordinarySince < inboundGraceMs))) {
+            return if (enteringCtrl) Decision.ENTER_CTRL_GRACE else Decision.WAIT
+        }
+        attempted = true
+        return Decision.DIAL
+    }
+
+    @Synchronized fun recordSdp(present: Boolean): Boolean {
+        if (!attempted || finished || advertised) return false
+        advertised = present
+        finished = !present
+        return present
+    }
+
+    @Synchronized fun attach(close: () -> Unit): Boolean {
+        if (!advertised || finished || closePending != null) return false
+        closePending = close
+        return true
+    }
+
+    /** Reserve once, then sample inbound/ctrl after any lock contention, immediately before connect. */
+    fun connectFirstPair(stillWaiting: () -> Boolean, connect: () -> Unit): Boolean {
+        synchronized(this) {
+            if (!id85FirstPair || finished || closePending == null || dial != Dial.READY) return false
+            dial = Dial.CONNECTING
+        }
+        // Neither checking the target nor blocking on Bluetooth may hold up cancellation.
+        if (!stillWaiting() || finished) {
+            cancel()
+            return false
+        }
+        connect()
+        synchronized(this) {
+            if (finished) return false
+            dial = Dial.CONNECTED
+            return true
+        }
+    }
+
+    @Synchronized fun promote(): Boolean {
+        if (finished || closePending == null || (id85FirstPair && dial != Dial.CONNECTED)) return false
+        closePending = null
+        finished = true
+        return true
+    }
+
+    @Synchronized fun cancel() {
+        cancelled = true
+        finished = true
+        sdpDone.countDown()
+        uuidQuery?.close()
+        closePending?.invoke()
+        closePending = null
+    }
+}
+
+/** One outbound opportunity per explicit target generation in an ID6 connection attempt. */
+internal class Id6CaffProbeRounds(private val attempt: Long) {
+    private var generation: Long? = null
+    private var probe: BmwCaffProbe? = null
+    private var closed = false
+
+    @Synchronized fun select(selectedGeneration: Long): BmwCaffProbe? {
+        if (closed || generation?.let { selectedGeneration < it } == true) return null
+        if (generation != selectedGeneration) {
+            probe?.cancel()
+            generation = selectedGeneration
+            probe = BmwCaffProbe(attempt)
+        }
+        return probe
+    }
+
+    @Synchronized fun close(): Boolean {
+        closed = true
+        val current = probe ?: return false
+        current.cancel()
+        return current.attempted
+    }
+}

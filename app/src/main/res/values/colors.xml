@@ -1,0 +1,8 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- UI 由 Compose 绘制，这里只留启动窗口底色 -->
+    <color name="deep_space">#FF05070C</color>
+    <color name="ic_launcher_background">#FF078CEB</color>
+</resources>
+
+

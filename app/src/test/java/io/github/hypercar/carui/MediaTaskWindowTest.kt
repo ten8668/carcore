@@ -1,0 +1,934 @@
+package io.github.hypercar.carui
+
+import io.github.hypercar.shizuku.ExecResult
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.*
+import org.junit.Test
+
+class MediaTaskWindowTest {
+    private val original = listOf(MediaTaskWindow.Task(31, "", "player", 2, 20, true))
+    private fun stacks(display: Int) =
+        "RootTask id=42 displayId=$display\n  taskId=31: player/.UI bounds=[0,0][1,1] visible=true"
+
+    private fun appWindow(display: Int, frame: String, visible: Boolean = true) = """
+        Window #0 Window{abcd u0 player/.UI}:
+          mDisplayId=$display taskId=31
+          mAttrs={(0,0)(fillxfill) ty=BASE_APPLICATION}
+          Frames: parent=$frame display=$frame frame=$frame last=$frame insetsChanged=false
+          isVisible=$visible
+    """.trimIndent()
+
+    private val lunaStack = "RootTask id=42 displayId=8\n  taskId=31: com.luna.music/.UI " +
+        "bounds=[0,0][732,628] visible=true topActivity=ComponentInfo{com.luna.music/.UI}"
+    private val cardSize = PhoneProjectionSize(732, 628, 267)
+    private val narrowPlayer = ProjectionRegion(109, 0, 624, 628)
+
+    @Test fun returningWhilePlayerIsStartingWaitsForExclusiveOwnership() = runTest {
+        for (cancel in listOf(false, true)) {
+            val state = MediaCardWindowState().apply { needsFullscreenReset = true }
+            var reads = 0
+            var changes = 0
+            var owned = false
+            val result = state.fitPlayerCard(8, "com.luna.music", cardSize, null,
+                { !cancel || reads < 3 }, onOwned = { owned = true }) { cmd ->
+                ExecResult(0, when {
+                    cmd == "am stack list" -> when (++reads) {
+                        1 -> ""
+                        2 -> lunaStack.replace("visible=true", "visible=false")
+                        3 -> lunaStack + "\n" + stacks(8)
+                        else -> lunaStack.replace("732,628", "2718,800")
+                    }
+                    cmd == "am task resize 31 0 0 732 628" -> { changes++; "" }
+                    cmd.startsWith("dumpsys window") -> appWindow(8, "[0,0][732,628]").replace("player", "com.luna.music")
+                    cmd.startsWith("dumpsys input") -> "displayId=8, frame=[0,0][732,628], globalScale=1"
+                    else -> error(cmd)
+                }, "")
+            }
+            assertEquals(!cancel, owned)
+            assertEquals(if (cancel) 0 else 1, changes)
+            assertEquals(if (cancel) null else ProjectionRegion(0, 0, 732, 628), result)
+        }
+    }
+
+    @Test fun shortVideoCardFitsOnlyTheAppWindowAndRestoresFullscreenMode() = runTest {
+        for (pkg in ShortVideoApps.packages) {
+            val state = MediaCardWindowState()
+            var mode = "fullscreen"
+            suspend fun shell(cmd: String) = ExecResult(0, when (cmd) {
+                "am stack list" -> lunaStack.replace("com.luna.music", pkg)
+                "wm set-display-windowing-mode -d 8 5" -> { mode = "freeform"; "" }
+                "wm set-display-windowing-mode -d 8 1" -> { mode = "fullscreen"; "" }
+                "wm get-display-windowing-mode -d 8" -> "windowing mode=$mode"
+                "dumpsys window '$pkg'" -> appWindow(8, "[0,0][732,628]").replace("player", pkg)
+                "dumpsys input | grep -F 'name=abcd $pkg/'" -> "displayId=8, frame=[0,0][732,628], globalScale=1"
+                else -> error(cmd)
+            }, "")
+            assertEquals(ProjectionRegion(0, 0, 732, 628),
+                state.fitPlayerCard(8, pkg, cardSize, narrowPlayer, { true }, exec = ::shell))
+            assertEquals("freeform", mode)
+            assertTrue(state.collapse(8, ::shell))
+            assertEquals("fullscreen", mode)
+            for (id in listOf(0, 8)) {
+                val frame = if (id == 0) narrowPlayer else ProjectionRegion(0, 0, 732, 628)
+                assertEquals(frame, state.fitPlayerCard(id, pkg, cardSize, frame, { true }) { error(it) })
+            }
+        }
+    }
+
+    @Test fun centeredPlayerUsesOnlyItsOwnDisplayAndRechecksRealInputBounds() = runTest {
+        val state = MediaCardWindowState()
+        val commands = mutableListOf<String>()
+        val result = state.fitPlayerCard(8, "com.luna.music", cardSize, narrowPlayer, { true }) { cmd ->
+            commands += cmd
+            ExecResult(0, when {
+                cmd == "am stack list" -> if (commands.size == 1) lunaStack else
+                    lunaStack.replace("732,628", "2718,800")
+                cmd == "am task resize 31 0 0 732 628" -> ""
+                cmd == "wm set-display-windowing-mode -d 8 5" -> ""
+                cmd == "wm get-display-windowing-mode -d 8" -> "windowing mode=freeform"
+                cmd.startsWith("dumpsys window") -> appWindow(8, "[0,0][732,628]").replace("player", "com.luna.music")
+                cmd.startsWith("dumpsys input") -> "displayId=8, frame=[0,0][732,628], globalScale=1"
+                else -> error(cmd)
+            }, "")
+        }
+        assertEquals(ProjectionRegion(0, 0, 732, 628), result)
+        assertEquals(2, commands.count { it.startsWith("dumpsys input") })
+        assertTrue(state.needsFullscreenReset)
+        assertEquals(1, commands.count { it.startsWith("am task resize") })
+    }
+
+    @Test fun scaledFreeformPlayerUsesCompositorPixelsForDrawingAndTouch() = runTest {
+        val state = MediaCardWindowState()
+        var frames = 0
+        val region = state.fitPlayerCard(8, "com.luna.music", cardSize, ProjectionRegion(76, 0, 437, 440), { true }) { cmd ->
+            ExecResult(0, when {
+                cmd == "am stack list" -> lunaStack
+                cmd == "wm set-display-windowing-mode -d 8 5" -> ""
+                cmd == "wm get-display-windowing-mode -d 8" -> "windowing mode=freeform"
+                cmd.startsWith("dumpsys window") -> appWindow(8, "[0,0][732,628]").replace("player", "com.luna.music")
+                cmd.startsWith("dumpsys input") -> if (++frames < 4) "displayId=8, frame=[76,0][437,440], globalScale=1"
+                    else "displayId=8, frame=[0,0][512,440], globalScale=1"
+                else -> error(cmd)
+            }, "")
+        }
+        assertEquals(ProjectionRegion(0, 0, 512, 440), region)
+        val fitted = MediaCardProjection.WindowViewport(cardSize, region, true).fitRegion(732, 628)!!
+        assertEquals(256, requireNotNull(region).sourceX(366f - fitted.left, fitted.width))
+        assertTrue(requireNotNull(region).sourceY(314f - fitted.top, fitted.height) in 219..220)
+    }
+
+    @Test fun returningFromExpandedPlayerOnlyResizesTheOwnedTask() = runTest {
+        val state = MediaCardWindowState().apply { needsFullscreenReset = true }
+        assertTrue(state.reusePlayerMode(true, true, cardSize))
+        assertFalse(state.reusePlayerMode(false, true, cardSize))
+        assertFalse(state.reusePlayerMode(true, false, cardSize))
+        val actual = state.fitPlayerCard(8, "com.luna.music", cardSize, null, { true }) { cmd ->
+            ExecResult(0, when {
+                cmd == "am stack list" -> lunaStack.replace("732,628", "2718,800")
+                cmd == "am task resize 31 0 0 732 628" -> ""
+                cmd.startsWith("dumpsys window") -> appWindow(8, "[0,0][732,628]").replace("player", "com.luna.music")
+                cmd.startsWith("dumpsys input") -> "displayId=8, frame=[0,0][732,628], globalScale=1"
+                else -> error(cmd)
+            }, "")
+        }
+        assertEquals(ProjectionRegion(0, 0, 732, 628), actual)
+    }
+
+    @Test fun changedTaskAfterWindowModeSwitchNeverReceivesOldResize() = runTest {
+        var reads = 0
+        val state = MediaCardWindowState()
+        val result = state.fitPlayerCard(8, "com.luna.music", cardSize, narrowPlayer, { true }) { cmd ->
+            ExecResult(0, when (cmd) {
+                "am stack list" -> if (++reads == 1) lunaStack else
+                    lunaStack.replace("taskId=31", "taskId=99").replace("732,628", "2718,800")
+                "wm set-display-windowing-mode -d 8 5", "wm set-display-windowing-mode -d 8 1" -> ""
+                "wm get-display-windowing-mode -d 8" -> if (reads == 1) "windowing mode=freeform" else "windowing mode=fullscreen"
+                "dumpsys window 'com.luna.music'" -> ""
+                else -> error(cmd)
+            }, "")
+        }
+        assertEquals(narrowPlayer, result)
+        assertFalse(state.needsFullscreenReset)
+        assertEquals(2, reads)
+    }
+
+    @Test fun staleOrSharedPlayerCannotChangeWindowMode() = runTest {
+        for (stacks in listOf(lunaStack, lunaStack.replace("displayId=8", "displayId=0"),
+                lunaStack + "\n" + stacks(8))) {
+            var active = true
+            val result = MediaCardWindowState().fitPlayerCard(8, "com.luna.music", cardSize, narrowPlayer,
+                { active }) { cmd ->
+                assertEquals("am stack list", cmd)
+                if (stacks == lunaStack) active = false
+                ExecResult(0, stacks, "")
+            }
+            assertEquals(narrowPlayer, result)
+        }
+        assertFalse(ProjectionRegion(0, 0, 732, 628).hasPlayerSideBars(cardSize))
+        assertFalse(ProjectionRegion(0, 0, 515, 628).hasPlayerSideBars(cardSize))
+        assertFalse(ProjectionRegion(109, 30, 624, 598).hasPlayerSideBars(cardSize))
+        assertFalse(narrowPlayer.hasPlayerSideBars(cardSize.copy(width = 515)))
+    }
+
+    @Test fun tabletTouchCanStartBeforeTheSecondPaneExists() {
+        val tablet = PhoneProjectionSize(3584, 1800, 400)
+        val left = appWindow(8, "[0,0][1075,1800]")
+        val right = appWindow(8, "[1075,0][3584,1800]").replace("abcd", "cdef")
+        val launcher = appWindow(8, "[0,0][3584,1800]")
+        fun usable(windows: String) = MediaTaskWindow.hasUsableTabletWindow(windows, 8, "player", tablet)
+        assertTrue(usable(launcher))
+        assertTrue(usable(left))
+        assertTrue(usable("$left\n$right"))
+        assertFalse(usable(launcher.replace("mDisplayId=8", "mDisplayId=9")))
+        assertFalse(usable(launcher.replace("isVisible=true", "isVisible=false")))
+        assertFalse(usable(launcher.replace("ty=BASE_APPLICATION", "ty=APPLICATION_STARTING")))
+        assertFalse(usable(appWindow(8, "[3584,0][4659,1800]")))
+        assertFalse(usable(appWindow(8, "[0,0][0,1800]")))
+        assertFalse(usable(appWindow(8, "[1055,0][2530,1800]")))
+        assertFalse(usable(appWindow(8, "[0,0][1075,220]")))
+        assertFalse(usable(appWindow(8, "[0,0][12,1800]")))
+    }
+
+    @Test fun musicCardUsesTheStableInputRegionOfItsOwnVisibleAppWindow() = runTest {
+        val size = PhoneProjectionSize(450, 690, 200)
+        var inputReads = 0
+        val crop = MediaTaskWindow.projectedAppRegion(8, "player", size, { true }) { command ->
+            ExecResult(0, when (command) {
+                "dumpsys window 'player'" -> appWindow(0, "[0,0][450,690]") + "\n" +
+                    appWindow(8, "[45,25][405,665]").replace("abcd", "cdef")
+                "dumpsys input | grep -F 'name=cdef player/'" -> {
+                    val frame = if (++inputReads == 1) "[0,0][450,690]" else "[45,25][405,665]"
+                    "name=cdef player/.UI, id=41, displayId=8, frame=$frame, globalScale=1"
+                }
+                else -> error(command)
+            }, "")
+        }
+        assertEquals(ProjectionRegion(45, 25, 405, 665), crop)
+        assertEquals(3, inputReads)
+    }
+
+    @Test fun musicCardDiscardsBoundsWhenTheSurfaceIsRetiredDuringTheirRead() = runTest {
+        var active = true
+        assertNull(MediaTaskWindow.projectedAppRegion(8, "player", PhoneProjectionSize(450, 690, 200), { active }) { command ->
+            assertEquals("dumpsys window 'player'", command)
+            active = false
+            ExecResult(0, appWindow(8, "[0,0][450,690]"), "")
+        })
+    }
+
+    @Test fun attachedMusicCardAdoptsLateStableBoundsAndDropsReadFromRetiredSurface() = runTest {
+        val size = PhoneProjectionSize(450, 690, 200)
+        val original = ProjectionRegion(0, 0, 450, 690)
+        val updated = mutableListOf<ProjectionRegion>()
+        var reads = 0
+        var active = true
+        MediaTaskWindow.watchProjectedAppRegion(8, "player", size, original, { active }, { updated += it; it }) { command ->
+            val result = when (command) {
+                "dumpsys window 'player'" -> appWindow(8, "[0,0][450,690]")
+                "dumpsys input | grep -F 'name=abcd player/'" -> {
+                    val frame = when (++reads) {
+                        1 -> "[0,0][450,690]"
+                        2 -> "[25,0][425,690]"
+                        3, 4 -> "[45,25][405,665]"
+                        5 -> "[0,0][450,690]"
+                        6 -> { active = false; "[0,0][450,690]" }
+                        else -> error("read after pane was replaced")
+                    }
+                    "name=abcd player/.UI, id=41, displayId=8, frame=$frame, globalScale=1"
+                }
+                else -> error(command)
+            }
+            ExecResult(0, result, "")
+        }
+        assertEquals(listOf(ProjectionRegion(45, 25, 405, 665)), updated)
+        assertEquals(6, reads)
+    }
+
+    @Test fun tabletReadinessUsesOnlyTheCurrentProjectionAndStillTimesOutWithoutAWindow() = runTest {
+        val tablet = PhoneProjectionSize.WECHAT_TABLET
+        val left = appWindow(8, "[0,0][1075,1800]")
+        var reads = 0
+        assertTrue(MediaTaskWindow.awaitUsableTabletWindow(8, "player", tablet, { true }) {
+            assertEquals("dumpsys window 'player'", it)
+            reads++
+            ExecResult(0, left, "")
+        })
+        assertEquals(1, reads)
+
+        var current = true
+        assertFalse(MediaTaskWindow.awaitUsableTabletWindow(8, "player", tablet, { current }) {
+            current = false
+            reads++
+            ExecResult(0, left, "")
+        })
+        assertEquals(2, reads)
+
+        reads = 0
+        assertFalse(MediaTaskWindow.awaitUsableTabletWindow(8, "player", tablet, { true }) {
+            reads++
+            ExecResult(0, appWindow(9, "[0,0][3584,1800]"), "")
+        })
+        assertEquals(6, reads)
+    }
+
+    @Test fun tabletReadinessRetriesLetterboxedCompatibilityWindowThenFallsBack() = runTest {
+        val tablet = PhoneProjectionSize.WECHAT_TABLET
+        val portrait = appWindow(8, "[1055,0][2530,1800]")
+        val leftPane = appWindow(8, "[0,12][1075,1788]")
+        var reads = 0
+        assertTrue(MediaTaskWindow.awaitUsableTabletWindow(8, "player", tablet, { true }) {
+            ExecResult(0, if (++reads == 1) portrait else leftPane, "")
+        })
+        assertEquals(2, reads)
+
+        reads = 0
+        assertFalse(MediaTaskWindow.awaitUsableTabletWindow(8, "player", tablet, { true }) {
+            reads++
+            ExecResult(0, portrait, "")
+        })
+        assertEquals(6, reads)
+    }
+
+    @Test fun expandedAppWaitsForItsRealWindowAfterResizingTheProjectionTask() = runTest {
+        val commands = mutableListOf<String>()
+        var windowReads = 0
+        val region = MediaTaskWindow.resizeExpandedApp(8, "player", 2691, 800, { true }) { command ->
+            commands += command
+            ExecResult(0, when (command) {
+                "am stack list" -> stacks(0).replace("taskId=31", "taskId=13") + "\n" + stacks(8)
+                "am task resize 31 0 0 2691 800" -> ""
+                "dumpsys window 'player'" -> when (++windowReads) {
+                    1 -> appWindow(8, "[1018,0][1674,800]")
+                    2 -> appWindow(0, "[0,0][2691,800]") + "\n" + appWindow(8, "[0,0][2691,800]", false)
+                    else -> appWindow(8, "[0,0][2691,800]")
+                }
+                "dumpsys input | grep -F 'name=abcd player/'" -> """
+                    1: name=abcd player/player.UI, id=41, displayId=0, inputConfig=0x0, alpha=1, frame=[0,0][2691,800], globalScale=1
+                    2: name=abcd player/player.UI, id=42, displayId=8, inputConfig=0x0, alpha=1, frame=[0,0][1884,560], globalScale=1
+                """.trimIndent()
+                else -> error(command)
+            }, "")
+        }
+        assertEquals(ProjectionRegion(0, 0, 1884, 560), region)
+        assertEquals(1883, region?.sourceX(2690f, 2691))
+        assertEquals(559, region?.sourceY(799f, 800))
+        assertTrue(windowReads >= 3)
+        assertEquals(listOf("am task resize 31 0 0 2691 800"), commands.filter { it.startsWith("am task resize") })
+    }
+
+    @Test fun aRetiredProjectionNeverResizesATaskReturnedByTheOldRead() = runTest {
+        var current = true
+        assertNull(MediaTaskWindow.resizeExpandedApp(8, "player", 2691, 800, { current }) { command ->
+            assertEquals("am stack list", command)
+            current = false
+            ExecResult(0, stacks(8), "")
+        })
+    }
+
+    @Test fun expandedAppReappliesBoundsWhenTheRunningTaskReturnsToPortrait() = runTest {
+        val landscape = "[0,0][2691,800]"
+        val portrait = "[344,144][1552,2076]"
+        var windowReads = 0
+        var stackReads = 0
+        var resizes = 0
+        val region = MediaTaskWindow.resizeExpandedApp(8, "player", 2691, 800, { true }) { command ->
+            ExecResult(0, when (command) {
+                "am stack list" -> {
+                    val bounds = if (++stackReads == 1) landscape else portrait
+                    stacks(0).replace("taskId=31", "taskId=13") + "\n" + stacks(8).replace("[0,0][1,1]", bounds)
+                }
+                "am task resize 31 0 0 2691 800" -> { resizes++; "" }
+                "dumpsys window 'player'" -> appWindow(8, if (++windowReads == 1 || resizes > 0) landscape else portrait)
+                "dumpsys input | grep -F 'name=abcd player/'" ->
+                    "name=abcd player/player.UI, id=42, displayId=8, frame=[0,0][1884,560], globalScale=1"
+                else -> error(command)
+            }, "")
+        }
+        assertEquals(ProjectionRegion(0, 0, 1884, 560), region)
+        assertEquals(1, resizes)
+        assertEquals(2, stackReads)
+    }
+
+    @Test fun aRetiredProjectionNeverIssuesASecondResize() = runTest {
+        var current = true
+        var stackReads = 0
+        val region = MediaTaskWindow.resizeExpandedApp(8, "player", 2691, 800, { current }) { command ->
+            ExecResult(0, when (command) {
+                "am stack list" -> if (++stackReads == 1) {
+                    stacks(8).replace("[0,0][1,1]", "[0,0][2691,800]")
+                } else {
+                    current = false
+                    stacks(8)
+                }
+                "dumpsys window 'player'" -> appWindow(8, "[344,144][1552,2076]")
+                else -> error(command)
+            }, "")
+        }
+        assertNull(region)
+        assertEquals(2, stackReads)
+    }
+
+    @Test fun retryingAnExitedAppNeverMovesAnExistingTaskOrRestartsARetiredProjection() = runTest {
+        assertTrue(MediaTaskWindow.canRetryExitedApp("player", { true }) { emptyList() })
+        assertFalse(MediaTaskWindow.canRetryExitedApp("player", { true }) { original })
+        assertFalse(MediaTaskWindow.canRetryExitedApp("player", { true }) { null })
+        var current = true
+        assertFalse(MediaTaskWindow.canRetryExitedApp("player", { current }) {
+            current = false
+            emptyList()
+        })
+    }
+
+    @Test fun customExpansionWaitsForLandscapeFullscreenOnItsOwnDisplay() = runTest {
+        val portrait = stacks(8).replace("[1,1]", "[800,1200]")
+        val landscape = portrait.replace("[800,1200]", "[2523,800]")
+        val replies = ArrayDeque(listOf(
+            landscape.replace("displayId=8", "displayId=0"),
+            portrait,
+            landscape.replace("displayId=8", "displayId=8\n configuration={mWindowingMode=freeform}"),
+            landscape,
+        ))
+        assertTrue(MediaTaskWindow.awaitLandscapeFullscreen(8, "player", 2523, 800, { true }) {
+            assertEquals("am stack list", it)
+            ExecResult(0, replies.removeFirst(), "")
+        })
+        assertTrue(replies.isEmpty())
+    }
+
+    @Test fun customExpansionRejectsPortraitAndStopsPollingWhenSuperseded() = runTest {
+        var attempts = 0
+        assertFalse(MediaTaskWindow.awaitLandscapeFullscreen(8, "player", 2523, 800, { attempts < 2 }) {
+            attempts++
+            ExecResult(0, stacks(8).replace("[1,1]", "[800,1200]"), "")
+        })
+        assertEquals(2, attempts)
+    }
+
+    @Test fun aNarrowLandscapeTaskDoesNotCountAsTheExpandedWindow() = runTest {
+        assertFalse(MediaTaskWindow.awaitLandscapeFullscreen(8, "player", 2523, 800, { true }) {
+            ExecResult(0, stacks(8).replace("[1,1]", "[930,800]"), "")
+        })
+    }
+
+    @Test fun handoffChecksRestoredWindowWithoutIssuingCommandsOnThePhoneDisplay() = runTest {
+        val fullscreen = stacks(0).replace("displayId=0", "displayId=0\n configuration={mWindowingMode=fullscreen}")
+        val portrait = fullscreen.replace("[1,1]", "[800,1200]")
+        val previous = MediaTaskWindow.tasks(portrait)
+        var moved = false
+        val reports = mutableListOf<String>()
+        assertTrue(MediaTaskWindow.restoreBeforeRelease(
+            8, "player", previous, false, null, false, reportWindow = { reports += it },
+        ) {
+            when (it) {
+                "am stack list" -> ExecResult(0, if (moved) {
+                    fullscreen.replace("mWindowingMode=fullscreen", "mWindowingMode=freeform")
+                } else stacks(8), "")
+                "am display move-stack 42 0" -> { moved = true; ExecResult(0, "", "") }
+                else -> error(it)
+            }
+        })
+        assertTrue(reports.single().contains("fullscreen->freeform"))
+    }
+
+    @Test fun requiredStackInspectionRejectsFailedOrUnrecognizedResponses() = runBlocking {
+        for (reply in listOf(ExecResult(1, "", "failed"), ExecResult(0, "", ""),
+            ExecResult(0, "unsupported", ""), ExecResult(0, "RootTask id=42 displayId=8\n taskId=31: incomplete", ""))) {
+            assertFalse(MediaTaskWindow.restoreBeforeRelease(8, "player", original, false, null, false) { reply })
+        }
+    }
+
+    @Test fun requiredMoveAndRemovalWaitForVisibleDeliveryEvenAfterSuccessfulExit() = runBlocking {
+        for (close in listOf(false, true)) {
+            for (exit in listOf(0, 1)) {
+                assertFalse(MediaTaskWindow.restoreBeforeRelease(8, "player", original, false, null, close) {
+                    if (it == "am stack list") ExecResult(0, stacks(8), "") else ExecResult(exit, "", "")
+                })
+            }
+        }
+    }
+
+    @Test fun retriesKeepTheExpectedTaskDestinationAcrossAReadbackFailure() = runBlocking {
+        val expected = mutableMapOf<Int, Int?>()
+        var current = stacks(8)
+        suspend fun attempt() = MediaTaskWindow.restoreBeforeRelease(8, "player", original, false, null, false, expected) {
+            when (it) {
+                "am stack list" -> ExecResult(0, current, "")
+                "am display move-stack 42 2" -> { current = ""; ExecResult(0, "", "") }
+                else -> error(it)
+            }
+        }
+        assertFalse(attempt())
+        current = stacks(8).replace("player/.UI", "unknown")
+        assertFalse(attempt())
+        // The user or system subsequently moved the task elsewhere. Cleanup may retire the
+        // old display after consecutive observations there, without touching the other display.
+        current = stacks(0)
+        assertTrue(attempt())
+    }
+
+    @Test fun mixedRootsUseAndroidDisplayRemovalWithoutClosingAnotherApplicationsTask() = runBlocking {
+        val mixed = stacks(8) + "\n taskId=44: other/.UI bounds=[0,0][1,1] visible=true"
+        for (close in listOf(false, true)) {
+            assertTrue(MediaTaskWindow.restoreBeforeRelease(8, "player", original, false, null, close) {
+                assertEquals("am stack list", it)
+                ExecResult(0, mixed, "")
+            })
+        }
+    }
+
+    @Test fun anOriginallyUnnamedTaskIsStillRestoredById() {
+        val previous = original.map { it.copy(packageName = "") }
+        assertEquals(listOf("am display move-stack 42 2"),
+            MediaTaskWindow.releaseCommands(previous, MediaTaskWindow.tasks(stacks(8)), 8, "player"))
+    }
+
+    @Test fun unsupportedWindowCommandsAllowConfirmedTaskHandoff() = runBlocking {
+        var moved = false
+        assertTrue(MediaTaskWindow.restoreBeforeRelease(8, "player", original, true, false, false) {
+            when (it) {
+                "am stack list" -> ExecResult(0, stacks(if (moved) 2 else 8), "")
+                "am display move-stack 42 2" -> { moved = true; ExecResult(0, "", "") }
+                else -> ExecResult(1, "", "unknown wm command")
+            }
+        })
+        assertTrue(moved)
+    }
+
+    @Test fun customFreeformTaskReturnsBeforeItsProjectionDisplayChangesMode() = runTest {
+        var moved = false
+        assertTrue(MediaTaskWindow.restoreBeforeRelease(
+            8, "player", original, true, false, false, moveTasksBeforeReset = true,
+        ) { command ->
+            ExecResult(0, when (command) {
+                "am stack list" -> stacks(if (moved) 2 else 8)
+                "am display move-stack 42 2" -> { moved = true; "" }
+                "wm get-display-windowing-mode -d 8" -> "windowing mode=fullscreen"
+                "wm get-ignore-orientation-request -d 8" -> "ignoreOrientationRequest false for displayId=8"
+                else -> {
+                    assertTrue("The app still occupied the projection display during $command", moved)
+                    ""
+                }
+            }, "")
+        })
+    }
+
+    @Test fun samePackageMustFinishItsHandoffBeforeAnotherSnapshot() {
+        val handoffs = MediaCardHandoffs()
+        var alive = true
+        val first = handoffs.tryAcquire("player")!!
+        first.ownerAlive = { alive }
+        repeat(100) { assertNull(handoffs.tryAcquire("player")) }
+        assertNotNull(handoffs.tryAcquire("dialer"))
+        alive = false
+        val second = handoffs.tryAcquire("player")!!
+        handoffs.finish("player", first)
+        assertNull(handoffs.tryAcquire("player"))
+        handoffs.finish("player", second)
+        assertNotNull(handoffs.tryAcquire("player"))
+    }
+
+    @Test fun inFlightCleanupKeepsTheSamePackageBlockedEvenIfItsDisplayOwnerDies() = runTest {
+        val handoffs = MediaCardHandoffs()
+        val old = handoffs.tryAcquire("player")!!
+        var alive = true
+        old.ownerAlive = { alive }
+        assertTrue(handoffs.cleanUp("player", old) {
+            alive = false
+            assertNull(handoffs.tryAcquire("player"))
+            assertNotNull(handoffs.tryAcquire("map"))
+            true
+        })
+        val reopened = handoffs.tryAcquire("player")!!
+        assertTrue(handoffs.cleanUp("player", old) { error("retired cleanup ran after reopening") })
+        assertNull(handoffs.tryAcquire("player"))
+        handoffs.finish("player", reopened)
+    }
+
+    @Test fun restoresTasksBeforeReleasingTheirDisplay() = runTest {
+        val events = mutableListOf<String>()
+        val release = MediaCardRelease({ true }, {
+            events += "task"
+            true
+        }, {
+            events += "display"
+            true
+        })
+        assertTrue(release.attempt())
+        assertEquals(listOf("task", "display"), events)
+    }
+
+    @Test fun aSecondVisibleCardCanRequestHandoffFromAHiddenOwner() {
+        val handoffs = MediaCardHandoffs()
+        val first = handoffs.tryAcquire("dialer")!!
+        var hidden = false
+        first.retireIfHidden = { if (hidden) handoffs.finish("dialer", first) }
+        assertNull(handoffs.tryAcquire("dialer"))
+        hidden = true
+        assertNull(handoffs.tryAcquire("dialer"))
+        assertNotNull(handoffs.tryAcquire("dialer"))
+    }
+
+    @Test fun failedCollapseRetainsOnlyOutstandingWindowStateForDisplayCleanup() = runBlocking {
+        for (failFullscreen in listOf(true, false)) {
+            val window = MediaCardWindowState()
+            window.needsFullscreenReset = true
+            window.shortVideo = MediaTaskWindow.ExpandedShortVideo(true, false)
+            assertFalse(window.collapse(8) { command ->
+                if (!failFullscreen && command.contains("windowing-mode")) ExecResult(0, "windowing mode=fullscreen", "")
+                else ExecResult(-1, "", "disconnected")
+            })
+            assertEquals(failFullscreen, window.needsFullscreenReset)
+            assertEquals(false, window.shortVideo?.restoreIgnoreOrientation)
+        }
+    }
+
+    @Test fun disconnectedWindowCleanupWaitsToMoveTheOriginalTaskBeforeReleasingTheDisplay() = runBlocking {
+        val previous = listOf(MediaTaskWindow.Task(31, "", "player", 2, 20, true))
+        var online = false
+        var moved = false
+        val commands = mutableListOf<String>()
+        val cleanup = MediaCardRelease({ true }, {
+            MediaTaskWindow.restoreBeforeRelease(8, "player", previous, true, false, false) { command ->
+                commands += command
+                if (!online) ExecResult(-1, "", "disconnected") else ExecResult(0, when (command) {
+                    "wm get-display-windowing-mode -d 8" -> "display windowing mode=fullscreen"
+                    "wm get-ignore-orientation-request -d 8" -> "ignoreOrientationRequest false for displayId=8"
+                    "am stack list" -> stacks(if (moved) 2 else 8)
+                    "am display move-stack 42 2" -> { moved = true; "" }
+                    else -> ""
+                }, "")
+            }
+        }, { commands += "release"; true })
+        assertFalse(cleanup.attempt())
+        assertEquals(listOf("wm set-display-windowing-mode -d 8 1"), commands)
+        online = true
+        commands.clear()
+        assertTrue(cleanup.attempt())
+        assertEquals(listOf(
+            "wm set-display-windowing-mode -d 8 1", "wm get-display-windowing-mode -d 8",
+            "wm set-ignore-orientation-request -d 8 false", "wm get-ignore-orientation-request -d 8",
+            "am stack list", "am display move-stack 42 2", "am stack list", "release",
+        ), commands)
+    }
+
+    @Test fun mediaDisplayCleanupSurvivesBrokerLossAndRetriesOnlyOutstandingWork() = runBlocking {
+        var connected = false
+        var released = false
+        val events = mutableListOf<String>()
+        val cleanup = MediaCardRelease(
+            ownerAlive = { true },
+            restore = { events += "restore"; connected },
+            release = { events += "release original"; released },
+        )
+        assertFalse(cleanup.attempt())
+        connected = true
+        assertFalse(cleanup.attempt())
+        released = true
+        assertTrue(cleanup.attempt())
+        assertEquals(listOf("restore", "restore", "release original", "release original"), events)
+    }
+
+    @Test fun deadDisplayOwnerRetiresCleanupWithoutTouchingAnotherService() = runBlocking {
+        val cleanup = MediaCardRelease({ false }, { error("restored dead display") }, { error("released another display") })
+        assertTrue(cleanup.attempt())
+    }
+
+    @Test fun expandedShortVideoReadsOrientationBeforeSettingItOnItsVirtualDisplay() = runBlocking {
+        val commands = mutableListOf<String>()
+        var ignored = false
+        val prepared = MediaTaskWindow.prepareExpandedShortVideo(8) { command ->
+            commands += command
+            if (command == "wm set-ignore-orientation-request -d 8 true") ignored = true
+            val output = when (command) {
+                "wm get-ignore-orientation-request -d 8" -> "ignoreOrientationRequest $ignored for displayId=8"
+                "wm get-display-windowing-mode -d 8" -> "display windowing mode=fullscreen for displayId=8"
+                else -> ""
+            }
+            ExecResult(0, output, "")
+        }
+        assertTrue(prepared.ready)
+        assertEquals(false, prepared.restoreIgnoreOrientation)
+        assertEquals(listOf(
+            "wm get-ignore-orientation-request -d 8",
+            "wm set-ignore-orientation-request -d 8 true", "wm get-ignore-orientation-request -d 8",
+            "wm set-display-windowing-mode -d 8 1", "wm get-display-windowing-mode -d 8",
+        ), commands)
+    }
+
+    @Test fun expandedShortVideoLeavesAnExistingOrUnknownOrientationSettingAlone() = runBlocking {
+        for ((readback, ready) in listOf("ignoreOrientationRequest true for displayId=8" to true, "" to false)) {
+            val commands = mutableListOf<String>()
+            val prepared = MediaTaskWindow.prepareExpandedShortVideo(8) {
+                commands += it
+                val output = if (it.startsWith("wm get-ignore")) readback else "display windowing mode=fullscreen for displayId=8"
+                ExecResult(0, output, "")
+            }
+            assertEquals(ready, prepared.ready)
+            assertNull(prepared.restoreIgnoreOrientation)
+            assertFalse(commands.any { it.startsWith("wm set-ignore") })
+        }
+    }
+
+    @Test fun orientationRestoreRequiresReadbackAndNeverChangesThePhoneDisplay() = runBlocking {
+        assertFalse(MediaTaskWindow.setIgnoreOrientationRequest(0, false) { error("physical display") })
+        assertFalse(MediaTaskWindow.setIgnoreOrientationRequest(8, false) {
+            ExecResult(0, "ignoreOrientationRequest true for displayId=8", "")
+        })
+        assertTrue(MediaTaskWindow.setIgnoreOrientationRequest(8, false) {
+            ExecResult(0, "ignoreOrientationRequest false for displayId=8", "")
+        })
+    }
+
+    @Test fun launchConfirmationRejectsTaskLostDuringWindowSetup() = runBlocking {
+        val taskOnProjection = """
+            RootTask id=42 bounds=[0,0][2523,800] displayId=8 userId=0
+              taskId=42: com.tencent.mm/.ui.LauncherUI bounds=[0,0][2523,800] userId=0 visible=true
+        """.trimIndent()
+        val taskOnPhone = taskOnProjection.replace("displayId=8", "displayId=0")
+        var stacks = taskOnProjection
+        var prepared = false
+        assertFalse(MediaTaskWindow.confirmLaunch(8, "com.tencent.mm", { true }, readStacks = { stacks }) {
+            prepared = true
+            stacks = taskOnPhone
+        })
+        assertTrue(prepared)
+    }
+
+    @Test fun playerPaneHandoffKeepsConfirmationOnTheOriginalDisplay() = runTest {
+        val old = Any()
+        val released = mutableListOf<Any>()
+        val handoff = ProjectionSurfaceHandoff<Any> { released.add(it) }
+        var attached = true
+        val stacks = """
+            RootTask id=42 bounds=[0,0][450,690] displayId=8 userId=0
+              taskId=42: com.tencent.qqmusic/.Player bounds=[0,0][450,690] userId=0 visible=true
+        """.trimIndent()
+        assertTrue(MediaTaskWindow.confirmLaunch(8, "com.tencent.qqmusic",
+            { attached || handoff.isPending(old) }, readStacks = { stacks }) {
+            handoff.prepare(old)
+            attached = false
+            assertTrue(handoff.retainOnDestroy(old))
+        })
+        assertTrue(released.isEmpty())
+        handoff.finish()
+        assertEquals(listOf(old), released)
+        assertFalse(handoff.isPending(old))
+    }
+
+    @Test fun launchConfirmationAcceptsReplacementActivityOnTheSameDisplay() = runBlocking {
+        var stacks = """
+            RootTask id=42 bounds=[0,0][2523,800] displayId=8 userId=0
+              taskId=42: com.tencent.mm/.Splash bounds=[0,0][2523,800] userId=0 visible=true
+        """.trimIndent()
+        assertTrue(MediaTaskWindow.confirmLaunch(8, "com.tencent.mm", { true }, readStacks = { stacks }) {
+            stacks = stacks.replace(".Splash", ".ui.LauncherUI")
+        })
+    }
+
+    @Test fun restoresReusedTaskToItsOriginalDisplayAndRemovesOnlyNewTasks() {
+        val previous = MediaTaskWindow.tasks("""
+            RootTask id=30 bounds=[0,0][1080,1920] displayId=6 userId=0
+              taskId=31: com.luna.music/.Main bounds=[0,0][1080,1920] userId=0 visible=false
+        """.trimIndent())
+        val current = MediaTaskWindow.tasks("""
+            RootTask id=40 bounds=[0,0][2523,800] displayId=8 userId=0
+              taskId=31: com.luna.music/.Main bounds=[0,0][2523,800] userId=0 visible=true
+            RootTask id=41 bounds=[0,0][2523,800] displayId=8 userId=0
+              taskId=42: com.luna.music/.Other bounds=[0,0][2523,800] userId=0 visible=false
+            RootTask id=43 bounds=[0,0][2523,800] displayId=8 userId=0
+              taskId=44: com.luna.music/.Other bounds=[0,0][2523,800] userId=0 visible=false
+              taskId=45: unknown bounds=[0,0][2523,800] userId=0 visible=false
+        """.trimIndent())
+        assertEquals(listOf("am display move-stack 40 6", "am stack remove 41"),
+            MediaTaskWindow.releaseCommands(previous, current, 8, "com.luna.music"))
+        assertTrue(MediaTaskWindow.releaseCommands(null, current, 8, "com.luna.music").isEmpty())
+    }
+
+    @Test fun closingShortVideoRemovesItsProjectedTaskEvenIfItStartedOnThePhone() {
+        val previous = listOf(MediaTaskWindow.Task(42, "", "com.ss.android.ugc.aweme", 0, 42, true))
+        val current = listOf(
+            MediaTaskWindow.Task(42, "", "com.ss.android.ugc.aweme", 8, 42, true),
+            MediaTaskWindow.Task(43, "", "com.ss.android.ugc.aweme", 0, 43, true),
+            MediaTaskWindow.Task(44, "", "com.ss.android.ugc.aweme", 8, 44, true),
+            MediaTaskWindow.Task(45, "", "com.example.other", 8, 44, false),
+        )
+        assertEquals(listOf("am stack remove 42"),
+            MediaTaskWindow.releaseCommands(previous, current, 8, "com.ss.android.ugc.aweme", closeProjectedTasks = true))
+        assertEquals(listOf("am display move-stack 42 0"),
+            MediaTaskWindow.releaseCommands(previous, current, 8, "com.ss.android.ugc.aweme"))
+    }
+
+    @Test fun closingMusicCardRestoresTheOriginalTaskBeforeFinishingOnlyOnItsDisplay() = runTest {
+        var moved = false
+        val commands = mutableListOf<String>()
+        val projected = "RootTask id=81 displayId=8\n  taskId=82: player/.Card bounds=[0,0][1,1] visible=true topActivity=ComponentInfo{player/.Card}"
+        val phone = "RootTask id=19 displayId=0\n  taskId=99: player/.Other bounds=[0,0][1,1] visible=false"
+        fun tasks() = listOf(stacks(if (moved) 2 else 8), projected, phone).joinToString("\n")
+        val shell: suspend (String) -> ExecResult = { command ->
+            commands += command
+            when (command) {
+                "am stack list" -> ExecResult(0, tasks(), "")
+                "am display move-stack 42 2" -> { moved = true; ExecResult(0, "", "") }
+                else -> error(command)
+            }
+        }
+        assertFalse(MediaTaskWindow.canCloseDisplayTasks(8, "player", original, MediaTaskWindow.parseStacks(tasks())))
+        assertTrue(MediaTaskWindow.restoreBeforeRelease(8, "player", original, false, null, false,
+            keepNewTasksOnDisplay = true, exec = shell))
+        assertTrue(MediaTaskWindow.canCloseDisplayTasks(8, "player", original, MediaTaskWindow.parseStacks(tasks())))
+        assertEquals(listOf("am stack list", "am display move-stack 42 2", "am stack list"), commands)
+    }
+
+    @Test fun closingMusicCardLeavesTasksOnOtherDisplaysOutOfCleanup() = runTest {
+        val phone = "${stacks(0)}\nRootTask id=19 displayId=0\n  taskId=99: player/.Other bounds=[0,0][1,1] visible=false"
+        val projected = "RootTask id=81 displayId=8\n  taskId=82: player/.Card bounds=[0,0][1,1] visible=true topActivity=ComponentInfo{player/.Card}"
+        val listing = "$phone\n$projected"
+        assertTrue(MediaTaskWindow.restoreBeforeRelease(8, "player", original, false, null, false,
+            keepNewTasksOnDisplay = true) { command ->
+            assertEquals("am stack list", command)
+            ExecResult(0, listing, "")
+        })
+        assertTrue(MediaTaskWindow.canCloseDisplayTasks(8, "player", original, MediaTaskWindow.parseStacks(listing)))
+    }
+
+    @Test fun returningToMusicCardLeavesANewPlayerTaskForNormalDisplayRemoval() = runTest {
+        val listing = """
+            RootTask id=81 displayId=8
+              taskId=82: player/.Card bounds=[0,0][1,1] visible=true topActivity=ComponentInfo{player/.Card}
+        """.trimIndent()
+        assertTrue(MediaTaskWindow.restoreBeforeRelease(8, "player", emptyList(), false, null, false,
+            moveTasksBeforeReset = true, keepNewTasksOnDisplay = true) { command ->
+            assertEquals("am stack list", command)
+            ExecResult(0, listing, "")
+        })
+    }
+
+    @Test fun closingMusicCardRequiresEvidenceThatTheRemainingTasksBelongToTheCard() {
+        val unknown = MediaTaskWindow.Task(82, "", "", 8, 81, true)
+        assertFalse(MediaTaskWindow.canCloseDisplayTasks(8, "player", original, null))
+        assertFalse(MediaTaskWindow.canCloseDisplayTasks(8, "player", null, emptyList()))
+        assertFalse(MediaTaskWindow.canCloseDisplayTasks(8, "player", original, listOf(unknown)))
+    }
+
+    @Test fun closingMusicCardMigratesForeignTasksAndFinishesOnlyTheProvenProjectionRoot() = runTest {
+        val projected = "RootTask id=81 displayId=8\n  taskId=82: player/.Card bounds=[0,0][1,1] visible=true topActivity=ComponentInfo{player/.Card}"
+        val foreign = "RootTask id=91 displayId=8\n  taskId=92: browser/.Login bounds=[0,0][1,1] visible=true topActivity=ComponentInfo{browser/.Login}"
+        val mixed = "RootTask id=101 displayId=8\n  taskId=102: player/.Other bounds=[0,0][1,1] visible=true topActivity=ComponentInfo{browser/.Login}"
+        var finished = false
+        assertTrue(MediaTaskWindow.closeMusicCard(8, "player", original,
+            closeOnRemoval = { error("must not destroy foreign tasks on the display") },
+            releaseDisplay = { assertTrue(finished); "OK released=true" }, report = {}, exec = { command ->
+                when (command) {
+                    "am stack list" -> ExecResult(0,
+                        listOfNotNull(stacks(2), projected.takeUnless { finished }, foreign, mixed).joinToString("\n"), "")
+                    "am stack remove 81" -> { finished = true; ExecResult(0, "", "") }
+                    else -> error(command)
+                }
+            }))
+    }
+
+    @Test fun playbackTaskIsExclusiveToTheProjectionEvenIfThePhoneTaskIsHidden() {
+        val card = MediaTaskWindow.Task(82, "", "player", 8, 81, true, topPackageName = "player")
+        val phone = card.copy(id = 18, displayId = 0, visible = false)
+        val externalActivity = card.copy(topPackageName = "browser")
+        assertEquals(card, MediaTaskWindow.exclusiveProjectedTask(listOf(card), 8, "player"))
+        assertNull(MediaTaskWindow.exclusiveProjectedTask(listOf(card, phone), 8, "player"))
+        assertNull(MediaTaskWindow.exclusiveProjectedTask(listOf(externalActivity), 8, "player"))
+        assertNull(MediaTaskWindow.exclusiveProjectedTask(listOf(phone), 8, "player", requireVisible = false))
+    }
+
+    @Test fun unsupportedDisplayPolicyRestoresPhoneTaskAndFinishesOnlyNewCardTask() = runTest {
+        var moved = false
+        var removed = false
+        var policyAttempts = 0
+        var listingUnavailable = false
+        val projected = "RootTask id=81 displayId=8\n  taskId=82: player/.Card bounds=[0,0][1,1] visible=true topActivity=ComponentInfo{player/.Card}"
+        val phone = "RootTask id=19 displayId=0\n  taskId=99: player/.Other bounds=[0,0][1,1] visible=false"
+        val shell: suspend (String) -> ExecResult = { command ->
+            when (command) {
+                "am stack list" -> if (listingUnavailable) ExecResult(1, "", "unavailable") else ExecResult(0,
+                    listOfNotNull(stacks(if (moved) 2 else 8), projected.takeUnless { removed }, phone).joinToString("\n"), "")
+                "am display move-stack 42 2" -> { moved = true; ExecResult(0, "", "") }
+                "am stack remove 81" -> { removed = true; ExecResult(0, "", "") }
+                else -> error(command)
+            }
+        }
+        assertTrue(MediaTaskWindow.restoreBeforeRelease(8, "player", original, false, null, false,
+            keepNewTasksOnDisplay = true, exec = shell))
+        suspend fun finish() = MediaTaskWindow.closeMusicCard(8, "player", original,
+            closeOnRemoval = { policyAttempts++; "UNSUPPORTED contentOnRemoval=unavailable" },
+            releaseDisplay = { assertTrue(moved && removed); "OK released=true" }, report = {}, exec = shell)
+        listingUnavailable = true
+        assertFalse(finish())
+        assertEquals(0, policyAttempts)
+        listingUnavailable = false
+        assertTrue(finish())
+        assertEquals(1, policyAttempts)
+    }
+
+    @Test fun fallbackDoesNotRemoveProjectedRootThatHasMovedToThePhone() = runTest {
+        var reads = 0
+        assertTrue(MediaTaskWindow.closeMusicCard(8, "player", original,
+            closeOnRemoval = { "UNSUPPORTED contentOnRemoval=unavailable" },
+            releaseDisplay = { "OK released=true" }, report = {}, exec = { command ->
+                assertEquals("am stack list", command)
+                val destination = if (++reads < 3) 8 else 0
+                val task = "RootTask id=81 displayId=$destination\n  taskId=82: player/.Card bounds=[0,0][1,1] visible=true topActivity=ComponentInfo{player/.Card}"
+                ExecResult(0, "${stacks(2)}\n$task", "")
+            }))
+    }
+
+    @Test fun fullscreenRequiresReadbackAndRetriesAnUnappliedChange() = runBlocking {
+        val commands = mutableListOf<String>()
+        var changes = 0
+        assertTrue(MediaTaskWindow.fullscreen(8) { command ->
+            commands += command
+            if (command.startsWith("wm set-")) {
+                changes++
+                ExecResult(0, "", "")
+            } else {
+                val mode = if (changes == 1) "freeform" else "fullscreen"
+                ExecResult(0, "display windowing mode=$mode for displayId=8", "")
+            }
+        })
+        assertEquals(4, commands.size)
+        assertFalse(MediaTaskWindow.fullscreen(8) { ExecResult(1, "", "timeout") })
+    }
+
+    @Test fun findsVisibleAppTaskOnlyOnTheRequestedDisplay() {
+        val stacks = """
+            RootTask id=12 bounds=[0,0][2523,800] displayId=7 userId=0
+              taskId=13: com.ss.android.ugc.aweme/.Splash bounds=[0,0][2523,800] userId=0 visible=true
+            RootTask id=14 bounds=[0,0][2523,800] displayId=8 userId=0
+              taskId=15: com.ss.android.ugc.aweme.lite/.Splash bounds=[0,0][2523,800] userId=0 visible=true
+              taskId=16: com.ss.android.ugc.aweme/.Splash bounds=[0,0][2523,800] userId=0 visible=false
+              taskId=17: com.ss.android.ugc.aweme/.Splash bounds=[0,0][2523,800] userId=0 visible=true
+        """.trimIndent()
+        assertEquals(17, MediaTaskWindow.visibleTask(stacks, 8, "com.ss.android.ugc.aweme")?.id)
+        assertEquals("[0,0][2523,800]", MediaTaskWindow.visibleTask(stacks, 8, "com.ss.android.ugc.aweme")?.bounds)
+        assertNull(MediaTaskWindow.visibleTask(stacks, 9, "com.ss.android.ugc.aweme"))
+    }
+
+    @Test fun slowPlayerAndSplashGapOnlyPrepareTheOriginalDisplayOnce() = runTest {
+        val stacks = """
+            RootTask id=42 bounds=[0,0][450,690] displayId=8 userId=0
+              taskId=42: com.luna.music/.Main bounds=[0,0][450,690] userId=0 visible=true
+        """.trimIndent()
+        var reads = 0
+        var prepared = 0
+        assertTrue(MediaTaskWindow.confirmLaunch(8, "com.luna.music", { true }, readStacks = {
+            when (++reads) {
+                5, 8 -> stacks
+                else -> stacks.replace("displayId=8", "displayId=0")
+            }
+        }, player = true) { prepared++ })
+        assertEquals(1, prepared)
+        assertEquals(8, reads)
+        var active = true
+        assertFalse(MediaTaskWindow.confirmLaunch(8, "com.luna.music", { active }, readStacks = {
+            active = false
+            stacks
+        }, player = true) { error("stale player") })
+    }
+}
