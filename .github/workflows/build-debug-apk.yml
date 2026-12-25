@@ -1,0 +1,105 @@
+# 本地调试出包：手动触发，产出 debug 签名 APK，不依赖正式签名 Secrets。
+# 在 Actions 页面运行 "Build Debug APK" 或在仓库 API 触发 workflow_dispatch。
+name: Build Debug APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-debug:
+    name: 构建可安装 Debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: 安装 Rust（aarch64-linux-android 目标）
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: 安装 NDK
+        uses: nttld/setup-ndk@v1
+        id: setup-ndk
+        with:
+          ndk-version: r27c
+          link-to-sdk: true
+
+      - name: 安装 cargo-ndk
+        run: cargo install cargo-ndk --locked
+
+      - name: 编译 Rust 核心层 → jniLibs
+        env:
+          ANDROID_NDK_HOME: ${{ steps.setup-ndk.outputs.ndk-path }}
+          ANDROID_NDK_ROOT: ${{ steps.setup-ndk.outputs.ndk-path }}
+          CMAKE_GENERATOR: Ninja
+          CMAKE_POLICY_VERSION_MINIMUM: '3.5'
+        run: |
+          set -eu
+          cd rust-core
+          cargo ndk -t arm64-v8a -o ../app/src/main/jniLibs build --release
+          test -f ../app/src/main/jniLibs/arm64-v8a/libhypercar_core.so
+
+      - name: 配置 Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: 构建 Debug APK
+        run: |
+          set -eu
+          chmod +x gradlew
+          ./gradlew :app:assembleDebug --stacktrace
+
+      - name: 校验并打包
+        id: package
+        run: |
+          set -eu
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          test -f "$APK"
+          unzip -l "$APK" | grep -q "lib/arm64-v8a/libhypercar_core.so"
+          VERSION=$(grep '^versionName=' version.properties | cut -d= -f2 | tr -d '\r')
+          NAME="CarCore-${VERSION}-debug.apk"
+          cp "$APK" "$NAME"
+          SHA=$(sha256sum "$NAME" | cut -d' ' -f1)
+          SIZE=$(du -h "$NAME" | cut -f1)
+          {
+            echo "name=$NAME"
+            echo "sha=$SHA"
+            echo "size=$SIZE"
+          } >> "$GITHUB_OUTPUT"
+          echo "已生成 $NAME（$SIZE，SHA-256=$SHA）"
+
+      - name: 上传 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.package.outputs.name }}
+          path: ${{ steps.package.outputs.name }}
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: 写入运行摘要
+        env:
+          NAME: ${{ steps.package.outputs.name }}
+          SHA: ${{ steps.package.outputs.sha }}
+          SIZE: ${{ steps.package.outputs.size }}
+        run: |
+          {
+            echo "### CarCore 调试包"
+            echo
+            echo "| 项 | 值 |"
+            echo "|---|---|"
+            echo "| APK | $NAME |"
+            echo "| 大小 | $SIZE |"
+            echo "| SHA-256 | \`$SHA\` |"
+            echo
+            echo "安装：\`adb install -r $NAME\`"
+          } >> "$GITHUB_STEP_SUMMARY"

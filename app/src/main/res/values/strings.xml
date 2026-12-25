@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
-    <string name="app_name" translatable="false">HyperCar</string>
-    <string name="app_author" translatable="false">fw867</string>
-    <string name="app_repo" translatable="false">github.com/fw867/hypercar</string>
+    <string name="app_name" translatable="false">CarCore</string>
+    <string name="app_author" translatable="false">才哥</string>
+    <string name="app_repo" translatable="false">github.com/ten8668/carcore</string>
 </resources>
