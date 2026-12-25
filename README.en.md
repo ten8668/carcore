@@ -4,7 +4,7 @@
 
 HyperCar brings maps, music, and apps from an Android phone to a [wireless CarPlay head unit](#first-carplay-connection), a [browser on your local network](#browser-projection), or a [Yadea instrument cluster](#yadea-instrument-cluster-projection). On CarPlay and Yadea you can use the HyperCar interface or project Xiaomi CarWith, OPPO or realme Car+, or system CarLife+. Browser projection uses the HyperCar interface.
 
-[Website](https://hypercar.cc/) · [Download APK](https://github.com/fw867/hypercar/releases/latest) · [Wiki guide (Chinese)](https://github.com/fw867/hypercar/wiki) · [Report an issue](https://github.com/fw867/hypercar/issues)
+[Website](https://hypercar.cc/) · [Download APK](https://github.com/ten8668/carcore/releases/latest) · [Wiki guide (Chinese)](https://github.com/ten8668/carcore/wiki) · [Report an issue](https://github.com/ten8668/carcore/issues)
 
 ![HyperCar home screen with the app dock on the left, map in the center and music controls on the right](docs/images/carui-home-redacted.png)
 
@@ -18,7 +18,7 @@ HyperCar home screen (v0.1.0.699) · Map replaced for privacy · [More screensho
 
 **Check your phone’s streaming assessment** under **Streaming assessment and connection guide** on Home. HyperCar compares the selected source and hardware codecs with the head unit’s resolution and frame-rate limits. It checks the target head unit first, then the last one connected successfully if no target is set. **Awaiting assessment** means capability data is missing. Confirm actual performance in the vehicle.
 
-**Submit regular logs through [GitHub Issues](https://github.com/fw867/hypercar/issues). We do not reply to emails.** Export a complete TXT log from **Diagnostics** immediately after the problem occurs and follow the [reporting instructions](#documentation-and-feedback) to redact it. Issues that cannot be diagnosed without a complete log may be closed. Owners also share Chinese-language tutorials on Douyin.
+**Submit regular logs through [GitHub Issues](https://github.com/ten8668/carcore/issues). We do not reply to emails.** Export a complete TXT log from **Diagnostics** immediately after the problem occurs and follow the [reporting instructions](#documentation-and-feedback) to redact it. Issues that cannot be diagnosed without a complete log may be closed. Owners also share Chinese-language tutorials on Douyin.
 
 ## Features
 
@@ -80,7 +80,7 @@ On Xiaomi, download the CarLife+ plug-in under **Settings → More connectivity 
 
 ## First CarPlay connection
 
-1. Install HyperCar, enable Bluetooth and Wi-Fi, and grant the permissions requested on Home. Android 12 and 12L also require location permission and location services. Choose a projection source and check the model under **Settings → My head unit → Head unit profile**. For the HyperCar interface, complete first-time setup in your map and music apps on the phone. [Download APK](https://github.com/fw867/hypercar/releases/latest)
+1. Install HyperCar, enable Bluetooth and Wi-Fi, and grant the permissions requested on Home. Android 12 and 12L also require location permission and location services. Choose a projection source and check the model under **Settings → My head unit → Head unit profile**. For the HyperCar interface, complete first-time setup in your map and music apps on the phone. [Download APK](https://github.com/ten8668/carcore/releases/latest)
 2. If the phone and head unit were previously paired and you need to pair them again, forget the car in the phone's Bluetooth settings and remove the phone from **Mobile devices** on the head unit. Skip this step for a first pairing.
 3. **Before pairing, tap Start connection on Home or enable Auto-connect when entering the car.** Then open **Connect new device** on the head unit and select your phone. The head unit checks for Apple CarPlay support. Follow the pairing, permission, and Wi-Fi prompts on both devices. For model-specific steps, open **Streaming assessment and connection guide → Show first-time connection steps** on Home.
 4. If the head unit cannot find the phone, tap **Make Bluetooth discoverable for 30 seconds** on Home if available, then confirm the system prompt. You can also leave **Settings → Bluetooth** open on the phone and search again from the head unit. Once connected, check the picture, touch, and sound.
@@ -210,7 +210,7 @@ See the build guide for signing, versioning, testing, and installation. For CarW
 
 [Connection diagnostics](docs/HANDSHAKE-DIAGNOSTICS.md) · [References](docs/REFERENCE-REVIEW.md)
 
-**Submit regular logs through [GitHub Issues](https://github.com/fw867/hypercar/issues).** Attach the complete TXT log from the standard **Diagnostics** export. Remove device identifiers, Wi-Fi details, routes, and authentication data before uploading. Include the app version, phone model and OS version, head unit model and profile, projection source, whether this was a first connection or reconnection, steps to reproduce, and the time of the incident.
+**Submit regular logs through [GitHub Issues](https://github.com/ten8668/carcore/issues).** Attach the complete TXT log from the standard **Diagnostics** export. Remove device identifiers, Wi-Fi details, routes, and authentication data before uploading. Include the app version, phone model and OS version, head unit model and profile, projection source, whether this was a first connection or reconnection, steps to reproduce, and the time of the incident.
 
 For aftermarket Linux head units, try the **Lantonda T113** profile first. If the problem persists, attach a redacted log from that attempt.
 

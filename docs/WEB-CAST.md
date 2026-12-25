@@ -21,4 +21,4 @@
 
 ## 来源
 
-网页播放器、封装、WebSocket 和部分测试改编自 ArchieMeng 的 [HyperCar #381](https://github.com/fw867/hypercar/pull/381)（`c9018d9`）。手机端入口、会话和访问控制独立实现，不需要下载车机档案。
+网页播放器、封装、WebSocket 和部分测试改编自 ArchieMeng 的 [HyperCar #381](https://github.com/ten8668/carcore/pull/381)（`c9018d9`）。手机端入口、会话和访问控制独立实现，不需要下载车机档案。
