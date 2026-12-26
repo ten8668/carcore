@@ -32,7 +32,7 @@ CarLife+ 使用手机系统提供的无线投屏引擎。选择来源在下一�
 
 CarLife+ 投屏无需 Shizuku。协商到 4.1 加密模式时，语音助手自动复用车机麦克风（`VOICE_MIC=0`、`type=107` 独立麦与 `type=100` 低延迟语音下行）；明文 3.0 / 3.2 始终保持手机麦克风，不开放车机麦或 VR 录音通道。
 
-「设置 → 画面与声音 → CarLife+ 车机通话（实验）」默认关闭。开启前在「权限与后台」启动并授权 Shizuku，重新连接后生效。蜂窝通话需要手机支持 Android 系统通话音频接口，并且车机声明双向 `type100 / telephony`。参见 [#124](https://github.com/ten8668/carcore/issues/124) 和[电话音频说明](AUDIO.md)。
+「设置 → 画面与声音 → CarLife+ 车机通话（实验）」默认关闭。开启前在「权限与后台」启动并授权 Shizuku，重新连接后生效。蜂窝通话需要手机支持 Android 系统通话音频接口，并且车机声明双向 `type100 / telephony`。参见 [#124](https://github.com/fw867/hypercar/issues/124) 和[电话音频说明](AUDIO.md)。
 
 实车验证时，先放音乐，再接打蜂窝电话。确认车机扬声器有远端声音、对端能听到车机麦克风，挂断后音乐恢复。日志中的 `phone audio offered` 和 `telephony SETUP ready` 分别表示手机音频端点已交给引擎、车机已接受电话流。
 

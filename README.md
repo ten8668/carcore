@@ -4,7 +4,7 @@
 
 HyperCar 可以把 Android 手机上的地图、音乐和应用投到[无线 CarPlay 车机](#首次连接-carplay)、[局域网浏览器](#浏览器投屏)或[雅迪仪表](#雅迪仪表投屏)。车机和雅迪仪表可使用 HyperCar 自绘界面，也可投出手机自带的小米 CarWith、OPPO / 真我 Car+ 或系统 CarLife+ 界面。浏览器使用自绘界面。
 
-[官网](https://hypercar.cc/) · [下载 APK](https://github.com/ten8668/carcore/releases/latest) · [Wiki 使用指南](https://github.com/ten8668/carcore/wiki) · [反馈问题](https://github.com/ten8668/carcore/issues)
+[官网](https://hypercar.cc/) · [下载 APK](https://github.com/fw867/hypercar/releases/latest) · [Wiki 使用指南](https://github.com/fw867/hypercar/wiki) · [反馈问题](https://github.com/fw867/hypercar/issues)
 
 ![HyperCar 自绘车机首页，左侧为应用栏，中间为地图，右侧为音乐播放卡片](docs/images/carui-home-redacted.png)
 
@@ -18,7 +18,7 @@ HyperCar 可以把 Android 手机上的地图、音乐和应用投到[无线 Car
 
 **手机推流能力评估**在首页「评估与连接说明」中查看。HyperCar 会对照画面来源、手机硬件编解码能力和车机声明的分辨率与帧率。优先评估目标车机，未设置目标时使用最近一次成功连接的车机。缺少数据时显示「待评估」。实际流畅度以实车为准。
 
-**普通日志请通过 [GitHub Issues](https://github.com/ten8668/carcore/issues) 提交，邮件不作回复。** 故障发生后请立即从「诊断」导出完整 TXT 日志，按[反馈说明](#文档与反馈)脱敏后提交。缺少完整日志、无法定位的问题会被关闭。也可在抖音搜索车友分享的使用教程。
+**普通日志请通过 [GitHub Issues](https://github.com/fw867/hypercar/issues) 提交，邮件不作回复。** 故障发生后请立即从「诊断」导出完整 TXT 日志，按[反馈说明](#文档与反馈)脱敏后提交。缺少完整日志、无法定位的问题会被关闭。也可在抖音搜索车友分享的使用教程。
 
 ## 主要功能
 
@@ -80,7 +80,7 @@ HyperCar 可以把 Android 手机上的地图、音乐和应用投到[无线 Car
 
 ## 首次连接 CarPlay
 
-1. 安装 HyperCar，打开手机蓝牙和 Wi-Fi，按首页引导授予必需权限。Android 12 / 12L 还需定位权限与定位服务。选择画面来源，并在「设置 → 我的车机 → 车机档案」核对型号。使用自绘 UI 时，先在手机地图和音乐 App 中完成首次设置。 [下载 APK](https://github.com/ten8668/carcore/releases/latest)
+1. 安装 HyperCar，打开手机蓝牙和 Wi-Fi，按首页引导授予必需权限。Android 12 / 12L 还需定位权限与定位服务。选择画面来源，并在「设置 → 我的车机 → 车机档案」核对型号。使用自绘 UI 时，先在手机地图和音乐 App 中完成首次设置。 [下载 APK](https://github.com/fw867/hypercar/releases/latest)
 2. 如果手机以前和这台车配对过，现在要重新配对，请分别在手机蓝牙设置和车机「移动设备」列表中删除对方的旧记录。第一次配对可跳过。
 3. **开始配对前，先在 HyperCar 点「启动连接」，或确认「上车自动连接」已开启。** 再到车机「连接新设备」列表选手机名称。车机会检查手机的 Apple CarPlay 能力，按两边的配对、授权和入网提示操作。车型有专属步骤时，按首页「评估与连接说明 → 查看首次连接步骤」里的车机提示操作。
 4. 车机找不到手机时，若首页显示「允许蓝牙可发现 30 秒」，点一下并确认。也可以打开手机系统「设置 → 蓝牙」并停留在该页，再让车机搜索。连上后分别确认画面、触摸和声音。
@@ -212,7 +212,7 @@ pwsh -File tools\build-local.ps1 -SkipRust
 
 [连接诊断](docs/HANDSHAKE-DIAGNOSTICS.md) · [参考资料](docs/REFERENCE-REVIEW.md)
 
-**普通日志**请在 [GitHub Issues](https://github.com/ten8668/carcore/issues) 提交。附上「诊断」页普通导出的完整 TXT 日志，上传前移除设备标识、Wi-Fi 信息、路线和认证内容。请注明 App 版本、手机型号与系统版本、车机型号与档案、画面来源、首连或重连、复现步骤和故障时间。
+**普通日志**请在 [GitHub Issues](https://github.com/fw867/hypercar/issues) 提交。附上「诊断」页普通导出的完整 TXT 日志，上传前移除设备标识、Wi-Fi 信息、路线和认证内容。请注明 App 版本、手机型号与系统版本、车机型号与档案、画面来源、首连或重连、复现步骤和故障时间。
 
 后装 Linux 主机请先选择「联安通达 T113」档案测试。若仍有问题，请提交使用该档案复现时的脱敏日志。
 

@@ -47,7 +47,7 @@ Bonjour 路径为 `0x34cfc` Browse → `0x256d8` Resolve → `0x27dc4` GetAddrIn
 
 盒子 `xiap2` 在 `0x5ed5c–0x5ede4` 读取识别参数 7（车机可收消息），在 `0x6362c–0x63698` 保存数量与消息 ID。通用问候循环 `0x5bf0c` 调用 `iap2_dev_msg_is_supported`（`0x5ba40`）逐项检查，通过后才在 `0x5c154–0x5c16c` 组装 `0x4E0D`，参数 0 为单字节 1。上述 MGU 成功样本的顺序以支持该消息为前提。
 
-[#344 的日志](https://github.com/ten8668/carcore/issues/344)中，Entry Evo 连续 13 次声明了 `com.bmw.carplay`，编号 17 仅标识本次清单中的 EA 协议。可收清单没有 `0x4E0D`，也没有无线组件或 `0x57xx`、`0x43xx` 会话能力。没有这台车的成功对照，无法由协议名推断必须发 `0xEA00`。
+[#344 的日志](https://github.com/fw867/hypercar/issues/344)中，Entry Evo 连续 13 次声明了 `com.bmw.carplay`，编号 17 仅标识本次清单中的 EA 协议。可收清单没有 `0x4E0D`，也没有无线组件或 `0x57xx`、`0x43xx` 会话能力。没有这台车的成功对照，无法由协议名推断必须发 `0xEA00`。
 
 HyperCar 在通用问候路径按完整清单识别这种情况。车机声明 EA 协议及 `0xEA00`、缺少无线传输声明时，按本轮 iAP2 链路记录 `0x4E0D` 的支持和发送状态。认证期间补报支持，等认证通过后紧跟 `0x4E0C` 发送。首次问候后补报支持，收到有效清单就补发一次。即使同一条清单还补报了热点能力，Wi-Fi 超时重试和保活阶段也不重复发送。链路重新协商后重新判断。
 

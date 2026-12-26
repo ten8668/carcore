@@ -38,7 +38,7 @@ ACTIVATION-GAP按引擎代次最多记录16次状态变化，附ATTEMPT中的经
 | `innerCertBytes` | PKCS#7 证书集合中单个证书的长度，无法定位或含多份证书时为 `unknown`。 |
 | `innerX509` | 仅当整包在 `certificate_parse` 阶段被拒绝且可定位单证书时单独试读。`parsed` 只说明系统能解析内层对象，整包仍被拒绝。`rejected` 表示内层解析也失败。 |
 
-以 [#345](https://github.com/ten8668/carcore/issues/345) 为例，`certificate_parse` 后写出 `0xAA04` 时尚未发出挑战。只有证书策略、受信链和本轮挑战签名都通过才会发送 `0xAA05`。诊断不记录证书原文、序列号、挑战或签名。
+以 [#345](https://github.com/fw867/hypercar/issues/345) 为例，`certificate_parse` 后写出 `0xAA04` 时尚未发出挑战。只有证书策略、受信链和本轮挑战签名都通过才会发送 `0xAA05`。诊断不记录证书原文、序列号、挑战或签名。
 
 MFi 3 的两项兼容处理都在成功解析证书之后生效。按 [Apple 的能力扩展规则](https://github.com/apple-oss-distributions/Security/blob/db15acbe6a7f257a859ad9a3bb86097bfe0679d9/OSX/sec/Security/SecCertificate.c#L6701-L6722) 读取标准格式或旧芯片的 32 字节掩码加两个零字节。能力扩展无效或验链明确报告有效期、策略等非签名错误时直接拒绝。
 

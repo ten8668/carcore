@@ -23,15 +23,15 @@
 | 范围 | 已有证据 | 待验证 |
 | --- | --- | --- |
 | BMW ID6 / NBT Evo | 独立档案的启动顺序、44.1/48 kHz 编码和采样时钟经软件回归。有单车音画成功反馈。 | 补录成功样本的版本、车型和日志。复测二次上车、主屏归还和 iDrive 旋钮操作。 |
-| BMW ID7–ID8.5 / MGU | 有 CarWith 和自绘音画成功反馈。ID8.5 单车样本已验证复用原配对并由车机主动邀请自动回连。MGU-55 声明 `type102/media/AAC-LC 48 kHz`，另有 PCM48 SETUP 200 和出声样本。 | 继续覆盖其它车型的首次配对、回连、音乐换源、通话和导航恢复。MGU-103-F 的入网和 AAC 恢复见 [#104](https://github.com/ten8668/carcore/issues/104)。 |
-| BMW ID9 / IDC23 | 有单车音画成功反馈。早期样本显示 2544×848 并声明 `type102/103` AAC-LC48，但屏幕 SETUP 空 400、资源声明空 422。另一个 `IDC23-G68-BMW-25-07` 样本的 type103 请求未收到回包，当前对该精确型号首轮按声明用 type102 AAC-LC。见 [#150](https://github.com/ten8668/carcore/issues/150)。 | 分开复测屏幕、音频起播、资源归还和重连；`26-07` 等其它型号按各自声明与原回退路径验证。 |
+| BMW ID7–ID8.5 / MGU | 有 CarWith 和自绘音画成功反馈。ID8.5 单车样本已验证复用原配对并由车机主动邀请自动回连。MGU-55 声明 `type102/media/AAC-LC 48 kHz`，另有 PCM48 SETUP 200 和出声样本。 | 继续覆盖其它车型的首次配对、回连、音乐换源、通话和导航恢复。MGU-103-F 的入网和 AAC 恢复见 [#104](https://github.com/fw867/hypercar/issues/104)。 |
+| BMW ID9 / IDC23 | 有单车音画成功反馈。早期样本显示 2544×848 并声明 `type102/103` AAC-LC48，但屏幕 SETUP 空 400、资源声明空 422。另一个 `IDC23-G68-BMW-25-07` 样本的 type103 请求未收到回包，当前对该精确型号首轮按声明用 type102 AAC-LC。见 [#150](https://github.com/fw867/hypercar/issues/150)。 | 分开复测屏幕、音频起播、资源归还和重连；`26-07` 等其它型号按各自声明与原回退路径验证。 |
 | 奔驰 MBUX | MB_E-P-4 的 581 样本在 Wi-Fi iAP2 传输就绪前后均出现屏幕与 PCM/AAC SETUP 空 400。后续 588 样本达到屏幕和 PCM48 SETUP 200，并持续写出媒体。 | MB_D-PP 单次 RECORD 路径的车内显示和听感待验收。MB_E-P-4 复测首次入网、媒体开始及中断恢复。 |
 | 奥迪 MIB3 | 有档案适配、软件回归和单车音画成功反馈。 | 补录车型、档案和构建版本，复测冷启动与重连。 |
-| Wi-Fi iAP2 零收包的车机（含 NIU Play B022 / zlink3） | [#346](https://github.com/ten8668/carcore/issues/346) 首轮投屏成功，重连出现 M2 签名失配。主线按本轮蓝牙认证、0x5703 热点和 0x4301 端点识别，无厂商或型号限制。已补软件回归，待实车验证。 | 保留原配对，断电重连。两次 /info 均缺少 pk 时，核对同一 RFCOMM 最多一次重配。蓝牙恢复应见 `bluetoothRoute=true`、`verifies_prior_m2=true`、`bluetoothOnly=true allowed=true`、`stage=pin_recovered` 和首帧。若收到 Wi-Fi iAP2 数据，必须改用正常 Wi-Fi 认证。保持车机通电再连，检查能否直接验签。恢复失败时确认首页显示本车重配入口，原凭据仍在。 |
-| 奥迪 HCP3 | [#345](https://github.com/ten8668/carcore/issues/345) 的 A5L 在 MIB3 档案下完成 MFi 后未收到 `0x4301`。另一次 A5L 实测使用 0.1.0.699 和 HCP3 档案，11 次下发的证书指纹一致，附件中偏移 256 和 384 的 128 字节块相同，证书解析失败。用户反馈同车 iPhone 有线可用，无线也失败。**另有用户反馈三星 Galaxy S24+ 搭配保时捷 Macan Electric 使用 0.1.0.699 和 HCP3 档案连接成功**，具体档位和重连情况未说明。 | 保持同一目标、配对和网络设置，断开后依次测试 1、2、3 档。核对 `HCP3: trial`、无主动 `0xEA00`、第 2 档起 RFCOMM 建立后无主动断开 HFP/A2DP。第 3 档遇到业务静默时检查 `fallback=flat` 和 `fallback=dual`，记录首次有效 `0x4301`、入网和画面结果。 |
+| Wi-Fi iAP2 零收包的车机（含 NIU Play B022 / zlink3） | [#346](https://github.com/fw867/hypercar/issues/346) 首轮投屏成功，重连出现 M2 签名失配。主线按本轮蓝牙认证、0x5703 热点和 0x4301 端点识别，无厂商或型号限制。已补软件回归，待实车验证。 | 保留原配对，断电重连。两次 /info 均缺少 pk 时，核对同一 RFCOMM 最多一次重配。蓝牙恢复应见 `bluetoothRoute=true`、`verifies_prior_m2=true`、`bluetoothOnly=true allowed=true`、`stage=pin_recovered` 和首帧。若收到 Wi-Fi iAP2 数据，必须改用正常 Wi-Fi 认证。保持车机通电再连，检查能否直接验签。恢复失败时确认首页显示本车重配入口，原凭据仍在。 |
+| 奥迪 HCP3 | [#345](https://github.com/fw867/hypercar/issues/345) 的 A5L 在 MIB3 档案下完成 MFi 后未收到 `0x4301`。另一次 A5L 实测使用 0.1.0.699 和 HCP3 档案，11 次下发的证书指纹一致，附件中偏移 256 和 384 的 128 字节块相同，证书解析失败。用户反馈同车 iPhone 有线可用，无线也失败。**另有用户反馈三星 Galaxy S24+ 搭配保时捷 Macan Electric 使用 0.1.0.699 和 HCP3 档案连接成功**，具体档位和重连情况未说明。 | 保持同一目标、配对和网络设置，断开后依次测试 1、2、3 档。核对 `HCP3: trial`、无主动 `0xEA00`、第 2 档起 RFCOMM 建立后无主动断开 HFP/A2DP。第 3 档遇到业务静默时检查 `fallback=flat` 和 `fallback=dual`，记录首次有效 `0x4301`、入网和画面结果。 |
 | 大众 MIB | 有单车音画和方向盘切歌成功反馈。CarLetter 接收端另有音频切换问题记录。 | 复测音源切换、长按、语音和恢复，按日志里的真实接收端区分样本。 |
-| 雪铁龙凡尔赛 C5 X | Marelli CARLINE_1 的日志记录 `0x5703` 凭据、控制邀请及 TCP 7000 投屏成功。 | 用新档案复测冷启动和蓝牙通话后恢复。见 [#122](https://github.com/ten8668/carcore/issues/122)。 |
-| 通用摩托车 / M2PRO | [#320](https://github.com/ten8668/carcore/issues/320)/[#326](https://github.com/ten8668/carcore/issues/326) 的预建 type 110 方案在 [#388](https://github.com/ten8668/carcore/issues/388) 实车中保留预建流不出 CarWith 界面、替换为第二次 type 110 后约 2–3 秒稳定触发 `peer_eof`。当前实验 A 仅对已核实且初始主屏锁定为 `2/2 NEVER/NEVER` 的 M2PRO 改为不预建 type 110，在初始主屏决策后直接发出单次 `disableBluetooth`，待车机 `Untake` 后仅执行一次 `SCREEN_SETUP type=110`（软件环回已回归，零 `TEARDOWN`、`screen_rebuilds=0`）。其它车机档案与解锁初始主屏路径保持不变。 | 实车对照 `direct_handoff=true`、`direct disableBluetooth written`、`screen Untake`、单次 `SCREEN_SETUP`（核对应答是否含 `timingPort`）、零 `SCREEN_TEARDOWN` 与 `screen_rebuilds=0`。确认不预建 type 110 时车机是否仍会在约 7–14 ms 内下发 `Untake`、是否正常显示 CarWith 与响应触摸、以及蓝牙断开后画面是否持续超过 10 秒不再出现 3 秒 `peer_eof`。另见 [#115](https://github.com/ten8668/carcore/issues/115) 和 [#156](https://github.com/ten8668/carcore/issues/156)。 |
+| 雪铁龙凡尔赛 C5 X | Marelli CARLINE_1 的日志记录 `0x5703` 凭据、控制邀请及 TCP 7000 投屏成功。 | 用新档案复测冷启动和蓝牙通话后恢复。见 [#122](https://github.com/fw867/hypercar/issues/122)。 |
+| 通用摩托车 / M2PRO | [#320](https://github.com/fw867/hypercar/issues/320)/[#326](https://github.com/fw867/hypercar/issues/326) 的预建 type 110 方案在 [#388](https://github.com/fw867/hypercar/issues/388) 实车中保留预建流不出 CarWith 界面、替换为第二次 type 110 后约 2–3 秒稳定触发 `peer_eof`。当前实验 A 仅对已核实且初始主屏锁定为 `2/2 NEVER/NEVER` 的 M2PRO 改为不预建 type 110，在初始主屏决策后直接发出单次 `disableBluetooth`，待车机 `Untake` 后仅执行一次 `SCREEN_SETUP type=110`（软件环回已回归，零 `TEARDOWN`、`screen_rebuilds=0`）。其它车机档案与解锁初始主屏路径保持不变。 | 实车对照 `direct_handoff=true`、`direct disableBluetooth written`、`screen Untake`、单次 `SCREEN_SETUP`（核对应答是否含 `timingPort`）、零 `SCREEN_TEARDOWN` 与 `screen_rebuilds=0`。确认不预建 type 110 时车机是否仍会在约 7–14 ms 内下发 `Untake`、是否正常显示 CarWith 与响应触摸、以及蓝牙断开后画面是否持续超过 10 秒不再出现 3 秒 `peer_eof`。另见 [#115](https://github.com/fw867/hypercar/issues/115) 和 [#156](https://github.com/fw867/hypercar/issues/156)。 |
 | M2PRO 耳机 | CarWith 关闭 AirPlay 音频时，`M2PRO: headset system` 记录系统媒体音量、静音和播放状态。焦点归属未知时记为 `unknown`。仅本地回放时，`headset lane` 分 MEDIA 和 TTS 记录 PCM 出队和 AudioTrack 接受的样本数、峰值与 RMS dBFS。另记录最近 10 秒内非静音 20 ms 块的匹配数、最长连续重复时长及间隔，并采样播放头、提交帧数、估算积压、缓冲区大小与容量、欠载次数。重复片段可能来自音源自身。 | 对照原生输出与本地回放的听感。以系统路由和实际耳机为准，写入电平无法证明耳机端响度。 |
 | WinPlay / DiPlay | 桌面接收端已有音视频和触摸联调。DiPlay 验证了 2400×1080 HEVC 铺满、点击滑动，以及 `type101/default/Opus48k` 导航播报时音乐降低、播报后恢复。 | 高负载和断开重连，以及不同实体车机的等效表现待验证。 |
 
@@ -53,15 +53,15 @@
 ### 已有实测记录
 
 - BMW ID8.5 一组二次上车 HCI 记录中，车机以原因码 `0x13` 结束蓝牙连接，应用随后在同一网络反复注册 mDNS。修正后，手机上的普通 Wi-Fi 测试确认重复请求保留 NSD 注册和监听端口，真实 TCP 邀请收到 HTTP 200。实车仍需记录同一轮的热点确认、有效网络、邀请、媒体启动和实际进入桌面。
-- 其它 ID8.5 样本在 Wi-Fi 可用后约 1.35–2.65 秒收到请求 `onLost`，其中一轮仍能采样到原网络并收到车机应答。MGU-103-F 的另两轮停在 Wi-Fi 入网，第二轮报告 association code 1。收集同一 `WIFI-JOIN request_id` 的关联、认证、IP 配置和网络归属，配合系统日志判断断链。见 [#104](https://github.com/ten8668/carcore/issues/104)。
+- 其它 ID8.5 样本在 Wi-Fi 可用后约 1.35–2.65 秒收到请求 `onLost`，其中一轮仍能采样到原网络并收到车机应答。MGU-103-F 的另两轮停在 Wi-Fi 入网，第二轮报告 association code 1。收集同一 `WIFI-JOIN request_id` 的关联、认证、IP 配置和网络归属，配合系统日志判断断链。见 [#104](https://github.com/fw867/hypercar/issues/104)。
 - 公共绝对会话 URI 已在 DiPlay 两轮联调中通过会话 SETUP、RECORD 和屏幕 SETUP，重连取得新 URI 并恢复 2400×1080 视频。停止轮复用原 URI 发出 TEARDOWN，控制连接在收到应答前关闭。
 - 2732×794 是手机硬件转码后的合成输入解码验证尺寸之一。桌面接收端已见 2400×1080 实际画面和触摸，超宽实体屏仍需核对全屏显示、四角触摸、编码回退与重连。见[视频策略](VIDEO-STREAM-REVIEW.md)。
 
 ## 主屏、主音频和 iAP2 协商
 
-- [现代 ccNC #401](https://github.com/ten8668/carcore/issues/401#issuecomment-7866783753) 的 iPhone 摘录中，首条 `modesChanged from MX` 早于第一条入站事件 7 ms。前 11 条事件体长度与 706 的 `iAPSendMessage` 逐一相同，摘录未解出事件类型。按 Apple Communication Plug-in R14G17 的 `AirPlayCommon.h`，车机用 `changeModes` 请求变更，手机用 `modesChanged` 通报归属。不要以收到车机 `modesChanged` 作为启动条件。
+- [现代 ccNC #401](https://github.com/fw867/hypercar/issues/401#issuecomment-7866783753) 的 iPhone 摘录中，首条 `modesChanged from MX` 早于第一条入站事件 7 ms。前 11 条事件体长度与 706 的 `iAPSendMessage` 逐一相同，摘录未解出事件类型。按 Apple Communication Plug-in R14G17 的 `AirPlayCommon.h`，车机用 `changeModes` 请求变更，手机用 `modesChanged` 通报归属。不要以收到车机 `modesChanged` 作为启动条件。
 - ccNC 复测时先暂停音乐。按该车的双 Take 声明，若无现场变更，确认 RECORD 成功后先报主屏和主音频都归车机，再只接管主屏，回执成功后建立一条 type 110。若等待 RECORD 时车机已归还主屏，首份声明应直接反映最新归属。确认静音阶段能持续显示，再播放音乐，核对主音频申请和 type 102 SETUP。706 的首帧后 EOF 没有附带原因，需分阶段记录断开时间。
-- [ccNC #401 单变量对照](https://github.com/ten8668/carcore/issues/401#issuecomment-7887178484) 只将主屏视频保活换为每秒一次的 `opcode=2 body=0B`。核对 `experiment=401` 与实际写入日志，观察画面能否持续至少 10 秒。若断开，按 `streamConnectionID` 分别记录 `channel=control` 和 `channel=event` 的 `first_keepalive_to_eof_ms`、`last_keepalive_to_eof_ms`。首包未写完时应为 `none`。707 三轮控制通道 EOF 距首次统计保活分别为 97、109、76 ms。iPhone 摘录里的会话级 `keepAliveType=2 Standard` 无法确认视频包的 opcode。
+- [ccNC #401 单变量对照](https://github.com/fw867/hypercar/issues/401#issuecomment-7887178484) 只将主屏视频保活换为每秒一次的 `opcode=2 body=0B`。核对 `experiment=401` 与实际写入日志，观察画面能否持续至少 10 秒。若断开，按 `streamConnectionID` 分别记录 `channel=control` 和 `channel=event` 的 `first_keepalive_to_eof_ms`、`last_keepalive_to_eof_ms`。首包未写完时应为 `none`。707 三轮控制通道 EOF 距首次统计保活分别为 97、109、76 ms。iPhone 摘录里的会话级 `keepAliveType=2 Standard` 无法确认视频包的 opcode。
 - 无线 CarPlay Box 分两组验证。主屏 `take=100` 时核对启动顺序为单次 `modesChanged`、视频 SETUP、视频 TCP、RECORD 200、控制通道 HID。车机持有主屏且 `take=borrow=1000` 时，确认 RECORD 后等待真实归还，未授权不发视频 SETUP。归还后确认仅建立一条视频流，重复 requestUI 不重复初始化 HID。两组均核对主屏绑定的 UUID 0、1、2 各初始化一次，跳过电话键 3，并核对实际出画、触摸、方向盘切歌和首条事件通道 HID 日志。
 - 无线 CarPlay Box 初始主音频归盒子时，核对 MEDIA_INIT、全零 PCM、导航和语音均不申请主音频。播放音乐时第一次申请被拒后，连续有效音乐应在约 2 秒、再过 4 秒时最多重试两次。核对暂停、切歌、断线和车机 Take 使旧请求失效，车机索回后持续 PCM 不抢占，明确重新播放或归还时验证声音恢复。核对 RTSP 回执、归属变化和实际可听性。
 - 对照同一 RTSP、流 ID 和音频授权代次下的 `AUDIO-FEEDBACK`。观察 `sampleTime`、已写 RTP 和最近一次同步包的 `boxSyncRtp`、`boxSyncNtpNs`、`boxSyncSent`，同时记录反馈前后的主屏归属。同步包写入成功只证明本地发送，仍需确认车内能听到音乐。
@@ -104,7 +104,7 @@
 
 ## 系统 CarLife+ 与雅迪仪表
 
-- 系统 CarLife+ 的 Android 原生回归覆盖握手、视频重配、音频格式切换、触摸、定位、语音命令和来源退出。三星、荣耀的系统引擎仍待真机验证。实验通话功能还需要手机系统接口和车机双向电话格式，见 [#124](https://github.com/ten8668/carcore/issues/124) 与[系统 CarLife+](SYSTEM-CARLIFE-SOURCE.md)。
+- 系统 CarLife+ 的 Android 原生回归覆盖握手、视频重配、音频格式切换、触摸、定位、语音命令和来源退出。三星、荣耀的系统引擎仍待真机验证。实验通话功能还需要手机系统接口和车机双向电话格式，见 [#124](https://github.com/fw867/hypercar/issues/124) 与[系统 CarLife+](SYSTEM-CARLIFE-SOURCE.md)。
 - 雅迪仪表分别用 CarWith 和 CarLife+ 验收画面、触摸、蓝牙音频、五分钟锁屏后的画面更新与解锁后的交互。操作见[编译、安装与发布](BUILD.md#雅迪仪表投屏)。
 
 ## 软件验证和实车验收

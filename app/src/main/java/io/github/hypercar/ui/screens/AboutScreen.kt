@@ -62,7 +62,7 @@ import io.github.hypercar.update.InstallState
 import io.github.hypercar.update.UpdateDownloadService
 import io.github.hypercar.ui.openUpdateBrowser
 
-internal const val SUPPORT_EMAIL = "137370357@qq.com"
+internal const val SUPPORT_EMAIL = "fw867@dotmail.com"
 
 /**
  * 「关于」页（独立 Tab，位于诊断之后）：版本信息、作者、仓库、以及更新检查。
@@ -75,7 +75,6 @@ fun AboutScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val state by UpdateCenter.state.collectAsStateWithLifecycle()
     val checking = state is UpdateUiState.Checking
-    val repoUrl = "https://" + stringResource(R.string.app_repo)
     var versionTaps by remember { mutableIntStateOf(0) }
     var lastVersionTap by remember { mutableLongStateOf(0L) }
 
@@ -104,7 +103,7 @@ fun AboutScreen(modifier: Modifier = Modifier) {
             Spacer(modifier = Modifier.width(14.dp))
             Column {
                 Text(
-                    text = stringResource(R.string.app_name),
+                    text = "HyperCar",
                     style = MaterialTheme.typography.titleLarge.copy(
                         fontFamily = FontFamily.Monospace,
                     ),
@@ -143,7 +142,7 @@ fun AboutScreen(modifier: Modifier = Modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SectionLabel(text = stringResource(R.string.phone_about))
             GlassPanel(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)) {
-                InfoRow(label = stringResource(R.string.phone_author), value = stringResource(R.string.app_author))
+                InfoRow(label = stringResource(R.string.phone_author), value = "fw867")
                 InfoRow(label = stringResource(R.string.phone_email), value = SUPPORT_EMAIL) {
                     try {
                         context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$SUPPORT_EMAIL")))
@@ -155,8 +154,8 @@ fun AboutScreen(modifier: Modifier = Modifier) {
                 }
                 InfoRow(
                     label = stringResource(R.string.phone_source_repository),
-                    value = stringResource(R.string.app_repo),
-                    onClick = { openUrl(context, repoUrl) },
+                    value = "github.com/fw867/hypercar",
+                    onClick = { openUrl(context, "https://github.com/fw867/hypercar") },
                 )
                 InfoRow(label = stringResource(R.string.phone_update_source), value = "GitHub Releases")
             }

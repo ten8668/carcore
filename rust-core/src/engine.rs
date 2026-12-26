@@ -442,9 +442,13 @@ pub async fn run_engine(
                 let carwith = !cfg.system_carlife_source;
                 let headset = cfg.m2pro_headset_candidate();
                 let source_pipeline = pipeline.clone();
+                let source_claims = audio_claim_tx.clone();
+                let source_claim_generation = receiver_audio_generation.clone();
+                let source_box_media = box_media.clone();
                 tasks.spawn(async move {
                     // Keep channel senders and the hub alive for the entire source task.
                     let _input = crate::carwith_source::InputLease(hub);
+                    let mut user_resume = CarLifeUserResume::default();
                     while let Some((ev, origin)) = life_events.recv().await {
                         if headset {
                             let verified = source_pipeline.lock().m2pro_verified;
@@ -458,6 +462,7 @@ pub async fn run_engine(
                             CarLifeEvent::SourceReset { .. } => {
                                 let epoch = source_pipeline.lock().invalidate_external_video();
                                 *carwith_touch_size.lock() = (0, 0);
+                                user_resume.reset();
                                 crate::emit_carlife_media("", None);
                                 crate::emit_carwith_navigation(navigation_token, None, true, None);
                                 let _ = voice_keys.send(crate::voice_key::RESET.into());
@@ -474,8 +479,32 @@ pub async fn run_engine(
                             CarLifeEvent::VideoReplay => {let _=vtx.send(SourceEvent::ReplayVideoSource);}
                             CarLifeEvent::MediaInfo(json, art) => crate::emit_carlife_media(&json, art.as_deref()),
                             CarLifeEvent::NowPlayingStatus(status) => crate::emit_carlife_status(status),
+                            CarLifeEvent::MediaTransportState { lane, active, playback } => {
+                                let _ = atx.send(SourceEvent::MediaTransportState { lane, active });
+                                if !user_resume.observe_transport(origin, lane, playback) { continue; }
+                                let modes = source_pipeline.lock().touch_modes.upgrade();
+                                if let Some(modes) = modes {
+                                    let (screen_owned, audio_owned) = {
+                                        let current = modes.lock();
+                                        (current.screen_owned(), current.audio_owned())
+                                    };
+                                    if screen_owned && !audio_owned {
+                                        let intent = PlaybackIntent::play(&source_claim_generation);
+                                        let at = std::time::Instant::now();
+                                        if let Some(state) = &source_box_media {
+                                            state.lock().play(intent, at);
+                                            emit_log(&format!("AUDIO-RESOURCE: CarLife MEDIA_RESUME claim queued lane={lane} box=true"));
+                                        } else if source_claims.try_send((intent, at)).is_err() {
+                                            emit_log("AUDIO-RESOURCE: CarLife user resume claim queue rejected");
+                                        } else {
+                                            emit_log(&format!("AUDIO-RESOURCE: CarLife MEDIA_RESUME claim queued lane={lane}"));
+                                        }
+                                    }
+                                }
+                            }
                             CarLifeEvent::NavigationReset => {
                                 // The command connection closed, including retries of the same source.
+                                user_resume.reset();
                                 crate::emit_carlife_media("", None);
                                 crate::emit_carwith_navigation(navigation_token, None, true, None);
                             }
@@ -519,13 +548,11 @@ pub async fn run_engine(
                                 let _ = atx.send(SourceEvent::AudioInit { tts, rate, channels });
                             }
                             CarLifeEvent::AudioStop { tts, .. } => {
+                                if !tts { user_resume.reset(); }
                                 let _ = atx.send(SourceEvent::AudioStop { tts });
                             }
                             CarLifeEvent::AudioData { tts, rate, channels, data, received_at, media_lane } => {
                                 let _ = atx.send(SourceEvent::AudioData { tts, rate, channels, data, received_at, capture_nanos: None, media_lane });
-                            }
-                            CarLifeEvent::MediaTransportState { lane, active, .. } => {
-                                let _ = atx.send(SourceEvent::MediaTransportState { lane, active });
                             }
                             CarLifeEvent::Handshake => emit_log("CARLIFE: 握手完成（CarWith）"),
                             CarLifeEvent::ClientLeft { video } => {
@@ -1692,6 +1719,10 @@ async fn audio_pump(
                         media_queue_trace.recent_frames(ready_media, now.into_std())
                     } else { 0 };
                     let plan = crate::audio_pacing::plan_recovery(scheduled.into_std(), now.into_std(), mix_rate, ready_media, recent);
+                    (plan.recovered, plan.skipped, plan.discard, plan.first_due)
+                } else if missed > 0 &&
+                    out.as_ref().is_some_and(|audio| audio.uses_buffered_aac_worker() && audio.owns_audio()) {
+                    let plan = crate::audio_pacing::plan_buffered_recovery(scheduled.into_std(), now.into_std(), mix_rate, ready_media);
                     (plan.recovered, plan.skipped, plan.discard, plan.first_due)
                 } else { (0, missed, missed.min(ready_media as u64) as usize, current_due) };
                 let recovery_deadline = (recovered != 0).then(|| first_due + crate::audio_pacing::RECOVERY_DEADLINE);
@@ -3285,6 +3316,24 @@ pub(crate) fn forward_headset_audio(event: &CarLifeEvent, verified: bool, mut se
     }
 }
 
+#[derive(Default)]
+struct CarLifeUserResume {
+    paused_lane: Option<u64>,
+}
+
+impl CarLifeUserResume {
+    fn reset(&mut self) { self.paused_lane = None; }
+
+    // Transport 1 is MEDIA_RESUME. NowPlayingStatus(1) can also be generated by
+    // automatic PCM, so never use that presentation signal to claim receiver audio.
+    fn observe_transport(&mut self, origin: FrameOrigin, lane: u64, playback: u8) -> bool {
+        if origin != FrameOrigin::Live { return false; }
+        let paused = self.paused_lane.take(); // INIT, STOP and lane changes break the pair.
+        if playback == 2 { self.paused_lane = Some(lane); }
+        playback == 1 && paused == Some(lane)
+    }
+}
+
 fn fresh_audio_claim(
     first: (PlaybackIntent, std::time::Instant),
     pending: &mut mpsc::Receiver<(PlaybackIntent, std::time::Instant)>,
@@ -3317,6 +3366,33 @@ fn fresh_audio_claim(
 mod audio_intent_tests {
     use super::*;
     use crate::{bplist::Value, modes::Modes};
+
+    #[test]
+    fn carlife_resume_requires_explicit_same_lane_pair_once() {
+        let mut resume = CarLifeUserResume::default();
+        use FrameOrigin::{Cached, Live};
+        assert!(!resume.observe_transport(Cached, 7, 2));
+        assert!(!resume.observe_transport(Live, 7, 1));
+        assert!(!resume.observe_transport(Live, 7, 2));
+        assert!(!resume.observe_transport(Cached, 7, 1));
+        assert!(resume.observe_transport(Live, 7, 1));
+        assert!(!resume.observe_transport(Live, 7, 1));
+        assert!(!resume.observe_transport(Live, 7, 2));
+        assert!(!resume.observe_transport(Live, 8, 1));
+        assert!(!resume.observe_transport(Live, 8, 2));
+        resume.reset();
+        assert!(!resume.observe_transport(Live, 8, 1));
+    }
+
+    #[test]
+    fn carlife_live_pause_then_init_or_stop_cannot_reclaim_on_restart() {
+        let mut resume = CarLifeUserResume::default();
+        for boundary in [3, 0] {
+            assert!(!resume.observe_transport(FrameOrigin::Live, 7, 2));
+            assert!(!resume.observe_transport(FrameOrigin::Live, 7, boundary));
+            assert!(!resume.observe_transport(FrameOrigin::Live, 7, 1));
+        }
+    }
 
     #[test]
     fn ccnc_continuous_media_keeps_one_ticket_through_slow_setup() {
