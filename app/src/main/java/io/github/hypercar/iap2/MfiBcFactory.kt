@@ -8,5 +8,5 @@ import org.bouncycastle.jcajce.provider.asymmetric.x509.CertificateFactory as Bc
 // Each parse has its own state. Use the same factory for CertPath and any ECDSA padding retry.
 internal class MfiBcFactory : CertificateFactory(BcX509(), LocalProvider, "X.509") {
     @Suppress("DEPRECATION")
-    private object LocalProvider : Provider("HyperCarX509", 1.0, "Local MFi certificate parser")
+    private object LocalProvider : Provider("CarCoreX509", 1.0, "Local MFi certificate parser")
 }

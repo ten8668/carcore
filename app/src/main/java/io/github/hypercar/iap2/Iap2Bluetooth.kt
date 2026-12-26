@@ -761,12 +761,12 @@ class Iap2Bluetooth internal constructor(
             return
         }
         val restart = if (profile.id == HeadUnitProfiles.LANTONDA_T113_ID && tag == "BT-S" && peerAddress != null)
-            io.github.hypercar.session.HyperCarRepo.t113Reconnect.outbound(peerAddress) else null
+            io.github.hypercar.session.CarCoreRepo.t113Reconnect.outbound(peerAddress) else null
         if (restart != null) {
             val old = sessionOwner.get()
             if (arrival.attempt != restart.attempt || old != null &&
                 (!restart.peer.equals(safeAddress(old.socket.remoteDevice), true) ||
-                    io.github.hypercar.session.HyperCarRepo.hasAirPlayTransport || sessionEndpoints.hasCurrentEndpoint) ||
+                    io.github.hypercar.session.CarCoreRepo.hasAirPlayTransport || sessionEndpoints.hasCurrentEndpoint) ||
                 !restart.reserveInbound(transport.registration, old?.registration)) {
                 reject("t113-inbound-not-current")
                 return
@@ -796,7 +796,7 @@ class Iap2Bluetooth internal constructor(
             // 所以由车机发起的新连接来顶替旧会话——既不拆链，也不挡路。
             // The invitation can arrive on Wi-Fi without fresh Bluetooth credentials.
             // Once AirPlay owns a transport, let the car retire the active RFCOMM.
-            if (io.github.hypercar.session.HyperCarRepo.hasAirPlayTransport) {
+            if (io.github.hypercar.session.CarCoreRepo.hasAirPlayTransport) {
                 reject("active-session-during-airplay")
                 return
             }
@@ -822,7 +822,7 @@ class Iap2Bluetooth internal constructor(
             val sameBmwPeer = profileId == "bmw_id85" && tag == "BT-S" && previousOwner != null &&
                 peerAddress != null && sameBondedPeer(previousOwner.socket, socket, peerAddress)
             if (sessionEndpoints.hasCurrentEndpoint &&
-                !(sameBmwPeer && io.github.hypercar.session.HyperCarRepo.endedAirPlayOwnsRfcomm(previousOwner.registration))) {
+                !(sameBmwPeer && io.github.hypercar.session.CarCoreRepo.endedAirPlayOwnsRfcomm(previousOwner.registration))) {
                 logAdmission("$tag: 已有 iAP2 会话在跑且已拿到凭据，忽略新的连入 addr=${peerAddress ?: "?"}")
                 reject("productive-session")
                 return
@@ -1409,7 +1409,7 @@ class Iap2Bluetooth internal constructor(
                         ticket,
                         current = ::current,
                         preserveAudio = {
-                            profile.preserveAudioAfterRfcomm && io.github.hypercar.session.HyperCarRepo.preserveHcp3Audio(device.address)
+                            profile.preserveAudioAfterRfcomm && io.github.hypercar.session.CarCoreRepo.preserveHcp3Audio(device.address)
                         },
                     ) { allowed -> disconnectAudioBeforeDial(device, allowed) }
                     if (Thread.currentThread().isInterrupted) return
@@ -1419,7 +1419,7 @@ class Iap2Bluetooth internal constructor(
                     log("BT-C: 保留 HFP/A2DP：档案允许断开=${profile.dropProfilesBeforeIap2} 身份=${evidence.identityPresent} 本车凭证=${evidence.receiverCredentialPresent}；首配/未知状态不主动断配置文件")
                 }
                 val restart = if (profile.id == HeadUnitProfiles.LANTONDA_T113_ID)
-                    io.github.hypercar.session.HyperCarRepo.t113Reconnect.outbound(device.address) else null
+                    io.github.hypercar.session.CarCoreRepo.t113Reconnect.outbound(device.address) else null
                 if (restart?.canDial(SystemClock.elapsedRealtime()) == false) continue
                 if (fallback != null && round != null) {
                     val present = awaitIap2Service(device, stamp, ::current)
@@ -1937,9 +1937,9 @@ class Iap2Bluetooth internal constructor(
                     !io.github.hypercar.bluetooth.CarTargetPolicy.acceptsIncoming(targetProvider(), admissionAddress) -> "non-target"
                 cafeReservations.pending !== handoff -> "inbound-handoff-superseded"
                 handoff != null && (!cafeReservations.canClaim(handoff) ||
-                    io.github.hypercar.session.HyperCarRepo.prefersCtrlOverCafe(
+                    io.github.hypercar.session.CarCoreRepo.prefersCtrlOverCafe(
                         safeAddress(socket.remoteDevice))) -> "inbound-handoff-ctrl-invited"
-                handoff != null && (io.github.hypercar.session.HyperCarRepo.hasAirPlayTransport ||
+                handoff != null && (io.github.hypercar.session.CarCoreRepo.hasAirPlayTransport ||
                     !io.github.hypercar.bluetooth.CarTargetPolicy.acceptsIncoming(targetProvider(), safeAddress(socket.remoteDevice))) ->
                     "inbound-handoff-no-longer-needed"
                 probeAdmission != null && !probeAdmission() -> "probe-superseded"
@@ -2063,7 +2063,7 @@ class Iap2Bluetooth internal constructor(
                     log = sessionLog,
                     bluetoothMac = phoneIdentity.address,
                     instrumentEvent = { event ->
-                        if (ownsSession()) with(io.github.hypercar.session.HyperCarRepo) {
+                        if (ownsSession()) with(io.github.hypercar.session.CarCoreRepo) {
                             noteInstrument(projectionOwner.value, event)
                         }
                     },
@@ -2071,7 +2071,7 @@ class Iap2Bluetooth internal constructor(
                     nowPlayingArtworkProvider = Iap2NowPlayingSource::snapshot,
                     mediaOutput = openedChannel.mediaOutput,
                     onSeek = { position, track, current ->
-                        io.github.hypercar.session.HyperCarRepo.onCarMediaSeek(position, track) { ownsSession() && current() }
+                        io.github.hypercar.session.CarCoreRepo.onCarMediaSeek(position, track) { ownsSession() && current() }
                     },
                     deviceName = deviceName,
                     onIdentification = { ident ->
@@ -2105,16 +2105,16 @@ class Iap2Bluetooth internal constructor(
                     receiverBluetoothName = receiverName,
                     activationObserved = {
                         sessionOwner.get() !== transport || transport.localStopRequested || workerEndpoints.hasCurrentEndpoint ||
-                            io.github.hypercar.session.HyperCarRepo.hasCarPlayActivation()
+                            io.github.hypercar.session.CarCoreRepo.hasCarPlayActivation()
                     },
                     wifiHistory = wifiHistory.forReceiver(receiverAddress),
                     pairedReceiver = evidence.identityPresent && evidence.receiverCredentialPresent,
                     bondedBmwInbound = inboundAt != null &&
                         isBmwBluetoothName(receiverName) && isBonded(receiver),
-                    navigationEnabled = { ownsSession() && io.github.hypercar.session.HyperCarRepo.hudNavigationAllowed },
+                    navigationEnabled = { ownsSession() && io.github.hypercar.session.CarCoreRepo.hudNavigationAllowed },
                     navigationCue = { io.github.hypercar.navigation.NavigationSources.snapshot() },
                     onGuardedMediaKey = { usage, receivedNanos, current ->
-                        io.github.hypercar.session.HyperCarRepo.onIap2MediaKey(usage, wifiIap2 = false, receivedNanos = receivedNanos) { ownsSession() && current() }
+                        io.github.hypercar.session.CarCoreRepo.onIap2MediaKey(usage, wifiIap2 = false, receivedNanos = receivedNanos) { ownsSession() && current() }
                     },
                     profile = profile,
                 )

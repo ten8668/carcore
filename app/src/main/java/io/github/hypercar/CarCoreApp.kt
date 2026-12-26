@@ -9,10 +9,10 @@ import android.os.LocaleList
 import io.github.hypercar.yadea.YadeaProjectionService
 import io.github.hypercar.carui.CarUiSettings
 import io.github.hypercar.core.RustCoreBridge
-import io.github.hypercar.session.HyperCarRepo
+import io.github.hypercar.session.CarCoreRepo
 import io.github.hypercar.settings.SettingsStore
 
-class HyperCarApp : Application() {
+class CarCoreApp : Application() {
 
     private var channelLocales: LocaleList? = null
 
@@ -31,9 +31,9 @@ class HyperCarApp : Application() {
         CarUiSettings.init(this)
         refreshNotificationChannels()
         // 会话总管：注入 ACL 唤醒 handler + Rust 回调监听（秒连链路的第一环）
-        HyperCarRepo.init(this)
-        HyperCarRepo.log("DEVICE-NAME: display=${io.github.hypercar.bluetooth.LocalDeviceName.snapshot()}（会话开始时读取，不修改系统蓝牙名）")
-        if (SettingsStore.autoConnect) HyperCarRepo.startAutomaticListening(this)
+        CarCoreRepo.init(this)
+        CarCoreRepo.log("DEVICE-NAME: display=${io.github.hypercar.bluetooth.LocalDeviceName.snapshot()}（会话开始时读取，不修改系统蓝牙名）")
+        if (SettingsStore.autoConnect) CarCoreRepo.startAutomaticListening(this)
         io.github.hypercar.carui.MusicNotificationListener.sync(this)
         // 触发 RustCoreBridge 类加载（loadLibrary + nativeInitLogger）。
         // 注意：这里绝不能再 setListener(null)——Repo 刚注册的监听会被清掉。

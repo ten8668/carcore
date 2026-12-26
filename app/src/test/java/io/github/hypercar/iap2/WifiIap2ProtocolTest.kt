@@ -756,7 +756,7 @@ class WifiIap2ProtocolTest {
         return frames.filter { it.session != 0 }.flatMap { parsers.getOrPut(it.session){Iap2Csm.Parser()}.offer(it.body) }
     }
 
-    private inner class Car(val window: Int = 32, val controlSession: Int = 1, val deviceName: String = "HyperCar",
+    private inner class Car(val window: Int = 32, val controlSession: Int = 1, val deviceName: String = "CarCore",
         val packetLength: Int = 65535, profileId: String = "", val managedWrites: Boolean = false,
         confirmedToyotaRoute: Boolean = false, deviceUuidProfileId: String = "", bluetoothReceiver: String? = null,
         deviceId: String = "test-device", verifyAccessory: (ByteArray) -> MfiAccessoryProof = ::fixtureProof) {

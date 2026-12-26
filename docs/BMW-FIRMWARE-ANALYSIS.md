@@ -1,6 +1,6 @@
 # BMW MGU22 / ID8.5 固件分析
 
-本文汇总车机侧的设备管理、无线 CarPlay、Wi-Fi iAP2、通话及导航。车机固件的分支、盒子实际收发和 HyperCar 的实现分别列明。ID6、ID9 或其它 MGU 版本的行为以对应设备的声明和实车样本为准。
+本文汇总车机侧的设备管理、无线 CarPlay、Wi-Fi iAP2、通话及导航。车机固件的分支、盒子实际收发和 CarCore 的实现分别列明。ID6、ID9 或其它 MGU 版本的行为以对应设备的声明和实车样本为准。
 
 ## 样本与复核
 
@@ -74,7 +74,7 @@ HMI 枚举值 3 为 `eTEMPORARY_ERROR`。同一个服务回调从 `0x9725d90` �
 
 - `Device not paired`（`0x11bf5ec`）的条件是请求角色通过前面的检查、且非 `CARLIFE`（角色 `0x32`）、`BluetoothDeviceRecord::isPaired() == true` 及 `isHalfPaired() == true`（`0x11bf55c–0x11bf5c0`）。`isPaired` 读取蓝牙记录 `+0xb8`，`isHalfPaired` 检查 `+0xbc` 非零。`CAPIWrapper::cbPaired` 按蓝牙实例定位记录（`0x764bf8`），按车机配对回调设置半配对状态和 `paired`（`0x764dac`、`0x764dc0`、`0x764fd0`）。同步和持久化加载也是 `setPaired` 的写入来源。即使手机 HCI 有已知 Link Key 认证，这条旧条目仍可能挂着半配对状态。AirPlay `pair-verify` 属于后续会话，无法写入这个车机蓝牙字段。
 - `Function not capable`（`0x11bfbb4`）在车机角色配置有对应 profile 后，调用 `GlobalDeviceRecord::isCapable(role)`（`0x11bfb6c`）。它读当前条目 `+0x828` 的角色状态数组，对 `CARPLAY`（角色 2）读取索引 2，值大于 0 才通过。默认 `createFunctionCapabilityMap` 的 CarPlay 条目关联 capability 6（`0x11f8120–0x11f815c`）。`UUIDInterpreter` 把 `2d8d2466-…`（CarPlay Phone）映射为 6，把 `…decacafe`（Wireless iAP）映射为 5（`0x8a303c–0x8a3098`）。蓝牙服务代理就绪时的 `serviceAvail` 把能力和实例写入车机记录并调用 `updateCapableFunctions`，后者按角色映射和记录内的能力调用 `setCapable`（`0x75fe38–0x75febc`、`0x76079c`、`0x760d08`）。`has no associated profiles` 则来自车机角色配置表的查找，在读取该记录角色状态之前就能失败。
-- HyperCar 在 BMW ID8.5 使用 Android RFCOMM 服务注册两种 CarPlay 标记和 Wireless iAP。三次 511 字节的通用 SDP 响应均包含 `CarPlay Phone`、`CarPlay Discovery` 和 `…decacafe`，旧入口前的第一次响应与新列表成功后的响应字节一致。如果 App 停止 SDP 或注册失败，车机在重新探测时可能读不到建立 CarPlay 角色的输入。本次抓包可排除手机在这次通用 SDP 响应中漏发这三个 UUID，仍需车机日志确认它把哪条蓝牙实例的能力归到了哪个全局 ID。
+- CarCore 在 BMW ID8.5 使用 Android RFCOMM 服务注册两种 CarPlay 标记和 Wireless iAP。三次 511 字节的通用 SDP 响应均包含 `CarPlay Phone`、`CarPlay Discovery` 和 `…decacafe`，旧入口前的第一次响应与新列表成功后的响应字节一致。如果 App 停止 SDP 或注册失败，车机在重新探测时可能读不到建立 CarPlay 角色的输入。本次抓包可排除手机在这次通用 SDP 响应中漏发这三个 UUID，仍需车机日志确认它把哪条蓝牙实例的能力归到了哪个全局 ID。
 
 `cbUUID` 和 `cbUUIDAttribute` 可以记录 UUID 及其映射，但这两个回调没有写入能力或角色。`serviceAvail` 在按蓝牙实例找不到有效全局记录时提前结束（`0x75fcc0–0x75fce8`）。它还会按车机编码拒绝写入无线 iAP 能力 5（`0x75fcfc–0x75fd68`，日志 `Coding does not allow BT IAP profile`）。`serviceDestroy` 有按蓝牙实例反查、删除该子能力再写回记录的分支（`0x75f36c–0x75f3e0`）。`eraseCapability` 修改子能力表，这条删除路径没有直接重算角色数组。`CarPlayHandler::isCarPlayCapable` 另检查角色技术处于启用状态、记录 ID 有效、同一记录仍持有子能力 6（`0x10ed8d4`、`0x10ed988–0x10ed9c8`）。因此单看 SDP、HMI 图标或其中一个状态无法判断拨号前检查是否通过。
 
@@ -101,7 +101,7 @@ RFCOMM 结束后，AirPlay 会话可以继续。已验证主动退出时整会�
 
 同车 HCI 对照中，旧入口与新列表收到相同的通用 SDP 服务列表。旧入口只打开常规蓝牙服务，车机随后以 HCI `0x13` 结束 ACL。新列表走定向 `…decacafe` 查询并打开 Wireless iAP RFCOMM，AirPlay 复用原配对。实际命中的车机记录与拨号前分支仍需车机日志确认。Android ACL 句柄是临时链路编号，车机全局设备 ID 是独立的记录键。
 
-### HyperCar 首配与回连使用的身份
+### CarCore 首配与回连使用的身份
 
 | 字段 | 来源与生命周期 |
 |---|---|
@@ -110,14 +110,14 @@ RFCOMM 结束后，AirPlay 会话可以继续。已验证主动退出时整会�
 | AirPlay SETUP `macAddress` | 取本轮可核实的 Wi-Fi 站点地址；该字段与蓝牙 `deviceID` 各有用途。 |
 | 车机热点 SSID、BSSID、频率 | 热点信息和配对身份分开。固件含 `Bssid2g`、`Bssid5g`（`devicemanager +0x1675198/+0x16751c0`）以及更新 Wi-Fi MAC 的路径（`+0x16a6050`）。已知 SSID 可帮助快速复用，本轮 Network 仍是提交 ctrl 及会话的归属。 |
 
-HyperCar 以车机及精确 SSID 保存成功会话实测的 BSSID、频率。与本轮信道冲突时跳过历史定向提示；定向请求无关联进展时在原总期限内回退一次 SSID-only。已关联而等地址时继续等待。换网、掉线和新凭据会使先前的 ctrl 证明失效。RFCOMM 的取消、首写、socket 关闭和首个 `0x4301` 交接均按连接归属处理。
+CarCore 以车机及精确 SSID 保存成功会话实测的 BSSID、频率。与本轮信道冲突时跳过历史定向提示；定向请求无关联进展时在原总期限内回退一次 SSID-only。已关联而等地址时继续等待。换网、掉线和新凭据会使先前的 ctrl 证明失效。RFCOMM 的取消、首写、socket 关闭和首个 `0x4301` 交接均按连接归属处理。
 
 关联代码见 [手机身份](../app/src/main/java/io/github/hypercar/net/PhoneIdentitySnapshot.kt)、[ctrl 网络证明](../app/src/main/java/io/github/hypercar/net/CtrlNetworkProof.kt)、[RFCOMM](../app/src/main/java/io/github/hypercar/iap2/Iap2Bluetooth.kt)、[热点选择](../app/src/main/java/io/github/hypercar/net/WifiJoiner.kt)。
 
 ### 已配对身份、SDP 和断开状态
 
 - **蓝牙已配对。** `CAPIWrapper::cbPaired` 以 BlueZ `CommonApiInstance` 查找车机记录（`0x764bf8`），将折算后的配对状态写到 `BluetoothDeviceRecord::setPaired`（`0x764fd0`），再更新全局记录。旧图标失败和新列表成功的抓包都显示手机复用已保存的 Link Key 并建立加密。
-- **iAP2 服务能力。** `UUIDInterpreter` 将手机的 `00000000-deca-fade-deca-deafdecacafe` 映射到 capability 5（`0x8a303c–0x8a3064`）。`cafe` UUID 标识服务类型，SDP `ProtocolDescriptorList` 给出这次可拨的 RFCOMM 通道。历史 iPhone 6s 二次上车由宝马定向查 `cafe` 后拨通道 1，HyperCar 的新列表成功样本用同一个 UUID 拨通道 24。同车旧入口和新列表的通用 SDP 应答都包含 `cafe`、`CarPlay Phone` 和 `CarPlay Discovery` 三个 UUID。历史 iPhone 6s 通用浏览还带 SPP 1.2 描述符（SDP 属性 `0x0009`）。现有对照尚未证明该属性参与 ID8.5 的旧记录匹配。`0x4300` 等会话内字段发生在 iAP2 建链后，无法为本次尚未到手机的拨号提供前置信号。
+- **iAP2 服务能力。** `UUIDInterpreter` 将手机的 `00000000-deca-fade-deca-deafdecacafe` 映射到 capability 5（`0x8a303c–0x8a3064`）。`cafe` UUID 标识服务类型，SDP `ProtocolDescriptorList` 给出这次可拨的 RFCOMM 通道。历史 iPhone 6s 二次上车由宝马定向查 `cafe` 后拨通道 1，CarCore 的新列表成功样本用同一个 UUID 拨通道 24。同车旧入口和新列表的通用 SDP 应答都包含 `cafe`、`CarPlay Phone` 和 `CarPlay Discovery` 三个 UUID。历史 iPhone 6s 通用浏览还带 SPP 1.2 描述符（SDP 属性 `0x0009`）。现有对照尚未证明该属性参与 ID8.5 的旧记录匹配。`0x4300` 等会话内字段发生在 iAP2 建链后，无法为本次尚未到手机的拨号提供前置信号。
 - **车机识别断开。** `CAPIWrapper::cbConnected` 按蓝牙实例定位设备并更新 `BluetoothDeviceRecord::setConnected`（`0x761ab8`）。服务级 `cbStatusSub` 对 capability 5 的 `disconnected` 或 `error` 走单独分支（`0x762448–0x7624c0`），对相应设备查询 Cinemo iAP 是否仍打开，满足条件时调用 `closeIAPDevice`（`0x762898–0x762934`）。`CinemoHandler::cbIAPConnectionStatus` 处理 iAP 状态，必要时用旧 ID 映射定位合并后的记录。蓝牙设备连接、iAP2 服务连接和 AirPlay 会话连接各有独立的状态来源。
 
 iPhone 与 ID9 的 HCI 样本确认车机先发 RFCOMM `DISC`，iPhone 回 `UA` 后结束 ACL。样本的 iAP2 帧未见 `RST` 或独立的断开业务消息，Wi‑Fi 上的 AirPlay 退出需要另行观测。iPhone 的 SDP 对照见[实车与盒子连接流程](BMW-BOX-CARPLAY-FLOW.md)。
@@ -142,7 +142,7 @@ iPhone 与 ID9 的 HCI 样本确认车机先发 RFCOMM `DISC`，iPhone 回 `UA` 
 
 按《Accessory Interface Specification R32》§34.2，`0x4E0C` 用于关联同时连接的 iAP2 传输。BMW 档案在蓝牙与 Wi‑Fi 交接、重认证和短暂断线时共用一个 UUID；最后一条链路断开满 60 秒后，下次建链生成新值。短时恢复记录使用手机启动次数和单调时钟，旧安装级 UUID 在升级后首次建链时被替换。诊断日志只记录 UUID 指纹。ID9 最小引导阶段仍由 Wi‑Fi iAP2 声明 UUID。
 
-ID8.5 的 `0x4E0E` 由各条 iAP2 链路独立协商。车机识别消息的可接收清单明确列出它时，HyperCar 在设备问候中发送；重新识别首次加入它时也会上报。参数 0 是本轮手机蓝牙 MAC，参数 1 复用投射设备的 24 位逻辑有线标识，以同一蓝牙身份生成。固件 `libNmeIAP` 将两者分别发布为 `DTIN_BLUETOOTH_MAC_ADDR` 和 `DTIN_USB_SERIAL_NUMBER`。
+ID8.5 的 `0x4E0E` 由各条 iAP2 链路独立协商。车机识别消息的可接收清单明确列出它时，CarCore 在设备问候中发送；重新识别首次加入它时也会上报。参数 0 是本轮手机蓝牙 MAC，参数 1 复用投射设备的 24 位逻辑有线标识，以同一蓝牙身份生成。固件 `libNmeIAP` 将两者分别发布为 `DTIN_BLUETOOTH_MAC_ADDR` 和 `DTIN_USB_SERIAL_NUMBER`。
 
 #### 断开通知与旧 ID
 
@@ -162,7 +162,7 @@ ID8.5 的 `0x4E0E` 由各条 iAP2 链路独立协商。车机识别消息的可�
 
 #### CarPlay 热点与 DLT Viewer
 
-实车测试中，HyperCar 在 CarPlay 热点上监听 UDP 3490 未收到数据，应用内 DLT Viewer 已移除。
+实车测试中，CarCore 在 CarPlay 热点上监听 UDP 3490 未收到数据，应用内 DLT Viewer 已移除。
 
 `devicemanager` 的 `P2PProperties` 配置 `BridgeName=br67` 和 `Gateway=172.16.222.97`（`0xe3580c–0xe3583c`）。`network_mgu22` 把 `vlan67`、`veth67` 接入 `br67`，并给这个桥配置 `172.16.222.97/27`，与实车记录的 CarPlay 网关一致。ConnMan 管理 Wi-Fi/P2P。`muap0` 在此固件的默认配置中用于查找蓝牙和 Wi‑Fi 电源启用时要等待的接口（`DELAY_BT_WIFI_POWERON_INTERFACE_SEARCH`），无法凭这个字段确认 CarPlay 热点实际运行的无线接口名。
 
@@ -242,7 +242,7 @@ MGU22 的 `libNmeCarPlay.so` 在处理 `/feedback` 时有条件地获取 `metric
 - `black_hint` 要求同一画面连续三次轮换采样得到相同证据，每次间隔不超过 8 秒。`both` 表示源图采样点和合成行的 RGB 全为零，可优先查虚拟屏和源图。`composed_rows` 表示源图对应行有明显颜色而合成行全零，可检查合成路径。抽样无法证明整幅画面是否正常，静止时长和暗像素比例不参与判定，诊断不会触发重建。
 - `CLUSTER-FEEDBACK` 和 `CLUSTER-METRICS` 只在请求和回包对应同一 RTSP 会话、仪表流和画面时记录。即使复用连接，也要等新画面成功写出再接收该画面的反馈。车机累计统计可能包含先前的帧，不能据此确认某一帧已显示。
 
-| 功能 | 固件定位 | HyperCar 行为 |
+| 功能 | 固件定位 | CarCore 行为 |
 |---|---|---|
 | HUD 路线状态 | `libNmeIAP.so` 的 `OnRouteGuidanceUpdate` 和 `OnLaneGuidanceInformation`（`+0x1e83e0/+0x1e8418`）。`carplay +0x5c7b88` 记录原生导航活跃或订阅停止时忽略车道更新。 | 车机 `0x5200` 按组件开始，`0x5203` 停止。先写支持的 `0x5204` 车道、`0x5202` 路口，再由 `0x5201` 引用。状态字段分别携带真实 ETA、剩余时间、米数、显示文本和单位。公里单位为 0，米为 2。同名道路换路口、切源或导航结束按代次清掉旧引用及缓存，已起发的分片写完整。 |
 | 仪表地图流 | `ICDisplay::onSuggestUiUrls`、`ShowUI(...alternateDisplayUuid)`、`StopUI(...alternateDisplayUuid)`（`carplay +0x53f4a0/+0x53f6d8/+0x53ef18`）。 | `suggestUI` 按实际导航代次去重。用本轮仪表 UUID、RTSP 连接及命令次序接受 `showUI/stopUI`。首字节前复核授权和导航代次。旧流清理确认后才建新流，视频帧同时绑定取帧时的卡片实例。 |
@@ -252,25 +252,25 @@ HUD 是 iAP2 路线数据，仪表地图是独立视频会话。车机订阅仅�
 
 MGU22 的 `libNmeCarPlay.so` 在构造每个显示声明时写入 `viewAreas` 和 `initialViewArea`（`0x4f048/0x4f20c → 0x975e0`），在同一字典写入 `uiAppearanceMode/Setting`（`0x979e0`），按该屏配置写入 `mapAppearanceMode/Setting`（`0x97a48`）。切换时，`UpdateUIAppearance`（`0xa8f64 → 0x95d40`）和 `UpdateMapAppearance`（`0xa92a0 → 0x95f48`）分别构造 `uiAppearanceUpdate` 和 `mapAppearanceUpdate`，在 `params` 携带目标 `uuid`、`appearanceMode` 和 `appearanceSetting`。其中模式 0 为浅色，1 为深色。盒子 `xiap2` 的 `videoNightMode(bool)`（`0x46ba0`）另外保留了整车日夜通知。Apple 公开演示了仪表布局切换、分屏 UI 与地图外观，以及双向焦点交接。[WWDC19 显示集成](https://developer.apple.com/videos/play/wwdc2019/252/) · [WWDC23 车辆系统集成](https://developer.apple.com/videos/play/wwdc2023/10150/)
 
-MGU22 在 `/command` 解析 `type` 和 `params`（`0xd4394–0xd443c`），将 `deviceOfferFocus` 交给焦点处理器（`0x95270 → 0xcfb90`）。处理器读取 `originXPixels`、`originYPixels`、`widthPixels`、`heightPixels`、`focusHeading`，再通知车机 HMI（`0xcfe80`）。车机接管后另发 `accessoryAcquireFocus`，该命令只含 `type`（`0xa8d74 → 0x95950`）。HyperCar 自绘界面保留高亮直至取得接管通知。焦点所有权和主屏视频所有权分别处理。
+MGU22 在 `/command` 解析 `type` 和 `params`（`0xd4394–0xd443c`），将 `deviceOfferFocus` 交给焦点处理器（`0x95270 → 0xcfb90`）。处理器读取 `originXPixels`、`originYPixels`、`widthPixels`、`heightPixels`、`focusHeading`，再通知车机 HMI（`0xcfe80`）。车机接管后另发 `accessoryAcquireFocus`，该命令只含 `type`（`0xa8d74 → 0x95950`）。CarCore 自绘界面保留高亮直至取得接管通知。焦点所有权和主屏视频所有权分别处理。
 
 MGU22 的 AirTunes 450.14 在会话中的 `/info` 请求解析 `altScreenURLs`，将列表保存到当前控制连接（`libNmeCarPlay.so 0xd2de0、0xd2ee0–0xd2f08`）。`CopyAltScreenURLs` 从同一位置读取（`0xaa730 → 0x8d2ac`）。BMW ID8.5 在本轮接受 `altScreen` 后，随认证会话的 `/info` 声明本机可输出的 IC 地址，再发 `RECORD`。
 
-同一个 `/info` 处理器把 `uiContextURLs` 存到会话的另一个字段（`0xd2f1c–0xd2f40 → CopyUIContextURLs 0x8d340`）。盒子 `xiap2` 在会话内首次查询发送 `X-Apple-ProtocolVersion: 1`，并独立按 `uiContext` 协商结果上报这组地址（`0x2610c、0x2627c–0x26344`）。HyperCar 在 BMW ID8.5 认证会话中沿用这个顺序，协商成功后上报 `maps:`、`mobilephone:` 和 `nowplaying:`。回包的 `uiContextLastOnDisplayURLs`、`uiContextNowOnDisplayURLs` 用于诊断。
+同一个 `/info` 处理器把 `uiContextURLs` 存到会话的另一个字段（`0xd2f1c–0xd2f40 → CopyUIContextURLs 0x8d340`）。盒子 `xiap2` 在会话内首次查询发送 `X-Apple-ProtocolVersion: 1`，并独立按 `uiContext` 协商结果上报这组地址（`0x2610c、0x2627c–0x26344`）。CarCore 在 BMW ID8.5 认证会话中沿用这个顺序，协商成功后上报 `maps:`、`mobilephone:` 和 `nowplaying:`。回包的 `uiContextLastOnDisplayURLs`、`uiContextNowOnDisplayURLs` 用于诊断。
 
 车机的 `AlternateDisplays::onUiContextOwnersUpdate` 将地图归属变化交给 IC，IC 根据归属和当前状态决定是否复位（`carplay 0x107324–0x10733c → 0x1097d0`）。仪表选中状态仍由接收端的 `showUI` 和 `stopUI` 管理。
 
 车机的 `OnSuggestUI` 把来包 URL 转交 `AlternateDisplays`（`libNmeCarPlay.so 0xab114–0xab2b0`，`carplay 0x1054b0–0x105524`）。`carplay.conf` 给 IC 配置了两个地址。IC 构造函数通过配置虚表槽 `+0x48/+0x50` 读取 `2ND_VIDEO_MAIN_SUGGEST_URL` 和 `2ND_VIDEO_MAP_SUGGEST_URL`，分别存入 `+0x138/+0x158`（配置加载 `0x4ad8ec–0x4ad9b4`，构造 `0x10e810–0x10e874`）。`ICDisplay::onSuggestUiUrls` 总是查找根地址 `maps:/car/instrumentcluster`，仅在配置标志 `+0x50` 置位时还查找 `maps:/car/instrumentcluster/map`。比较函数先核对字符串长度，再用 `memcmp` 比较全部字节（`0x10f99c–0x10f9b8`），因此建议使用配置里的裸地址。匹配后根据 IC 状态记录建议或调用 `suggestStream`（`0x10c3a0–0x10c484`）。
 
-`onStatusHUDChanged` 更新 HUD active 标志，`setShowUiUrl` 在 HUD 关闭时取根地址，开启时取地图地址，再附加 IC 选项（`0x10d060–0x10d130`、`0x10cb8c–0x10cbc4`）。两个地址属于同一台仪表。HyperCar 在 `type 111` 共用流程中校验 `SETUP 200` 的仪表流和端口后等待 `showUI`。500 毫秒仍无选择时发送探针首帧。有效的 `showUI` 授权续推同一条流，`stopUI` 撤销授权。
+`onStatusHUDChanged` 更新 HUD active 标志，`setShowUiUrl` 在 HUD 关闭时取根地址，开启时取地图地址，再附加 IC 选项（`0x10d060–0x10d130`、`0x10cb8c–0x10cbc4`）。两个地址属于同一台仪表。CarCore 在 `type 111` 共用流程中校验 `SETUP 200` 的仪表流和端口后等待 `showUI`。500 毫秒仍无选择时发送探针首帧。有效的 `showUI` 授权续推同一条流，`stopUI` 撤销授权。
 
 `ICDisplay::onSuggestUiUrls` 会保存 URL 匹配结果。IC 尚未就绪时只记录建议（`0x10c3dc–0x10c438`）。`suggestStream` 也会在本机流状态为 2、3 或已有待处理操作时返回（`0x1095b8–0x109628`）。诊断记录实际发送的 URL、同一 RTSP 连接和 CSeq 的回包，以及等待 `showUI` 的结果。空字典回包不授予副屏，也不能用 HUD 的 iAP2 回执代替。
 
 在已核对的 IC 分支中，`ProjectedModeStreamCommand` 的建流分支先校验流配置，再调用 `requestStream`（`carplay 0x10e404–0x10e458 → 0x10d3a4`）。`requestStream` 根据 IC 流状态和显示选项决定是否调用 `ShowUI`（`0x10d424–0x10d568`），这里与 `suggestStream` 都未直接检查 `appStateID=3`。`AudioHandler::reportModesChanged` 通过单独的音频管理代理分发应用与资源状态（`0x20fb68–0x20fc14`）。
 
-MGU 的建议列表构造函数（`carplay 0x4a6950`）按状态提供空列表、根地址，或依次提供根地址和地图地址。HyperCar 对认证 IC 按收到的顺序选取支持的地址，同一路径只建议一次，按固件匹配规则使用裸地址；缺少整个字段时才使用配置里的两个地址兜底。可按同一 RTSP 连接比对 `/info altScreenSuggestUIURLs` 与 `map suggestion written`。前者保留已识别地址及其参数，其他值以占位符记录。
+MGU 的建议列表构造函数（`carplay 0x4a6950`）按状态提供空列表、根地址，或依次提供根地址和地图地址。CarCore 对认证 IC 按收到的顺序选取支持的地址，同一路径只建议一次，按固件匹配规则使用裸地址；缺少整个字段时才使用配置里的两个地址兜底。可按同一 RTSP 连接比对 `/info altScreenSuggestUIURLs` 与 `map suggestion written`。前者保留已识别地址及其参数，其他值以占位符记录。
 
-盒子发送端 `xiap2` 的 `0x49378` 将主屏上下文编码为 `changeUIContext`，地址位于 `params.url`。HyperCar 在协商了 `uiContext` 并确认 BMW IC 后，按实际全屏地图页面和主屏连接上报 `maps:`，主屏重建后会重新上报仍打开的地图页。车机接受上下文后，只要同一路线和主屏画面仍有效，App 等导航恢复可用后可为该路线补发一次 `suggestUI`。车机发来 `showUI` 或 `stopUI` 后由车机控制仪表地图。地图卡继续走原有的 `suggestUI`。会话内 `/info` 日志按 IC 和 Stage 区分 `initialURL`。
+盒子发送端 `xiap2` 的 `0x49378` 将主屏上下文编码为 `changeUIContext`，地址位于 `params.url`。CarCore 在协商了 `uiContext` 并确认 BMW IC 后，按实际全屏地图页面和主屏连接上报 `maps:`，主屏重建后会重新上报仍打开的地图页。车机接受上下文后，只要同一路线和主屏画面仍有效，App 等导航恢复可用后可为该路线补发一次 `suggestUI`。车机发来 `showUI` 或 `stopUI` 后由车机控制仪表地图。地图卡继续走原有的 `suggestUI`。会话内 `/info` 日志按 IC 和 Stage 区分 `initialURL`。
 
 ### 逐向导航与主音频归属
 

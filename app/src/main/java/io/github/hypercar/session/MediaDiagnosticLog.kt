@@ -45,7 +45,7 @@ internal class MediaDiagnosticLog(
                 line.startsWith("CARUI-MAP-PERF: ") ||
                 line.startsWith("WIFI-RESUME: ") || line.startsWith("CAR-WIFI-RESUME: ") ||
                 line.startsWith("BMW-RESUME: ") ||
-                line.startsWith("SPIKE: [HyperCar-CarUI] ") || line.startsWith("SPIKE: [CARUI-MAP] ") ||
+                line.startsWith("SPIKE: [CarCore-CarUI] ") || line.startsWith("SPIKE: [CARUI-MAP] ") ||
                 line.startsWith("PHONE-HID: ") || line.startsWith("HID-INPUT: ") ||
                 line.startsWith("HID-KEY: ") || line.startsWith("HID-LAYOUT: ") ||
                 line.startsWith("PHONE-KEY: ") || line.startsWith("VOICE-KEY: ") ||

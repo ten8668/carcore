@@ -53,7 +53,7 @@ import io.github.hypercar.headunit.RemoteProfiles
 import io.github.hypercar.headunit.displayText
 import io.github.hypercar.headunit.profileLanguage
 import io.github.hypercar.headunit.englishProfileLanguage
-import io.github.hypercar.session.HyperCarRepo
+import io.github.hypercar.session.CarCoreRepo
 import io.github.hypercar.settings.ProjectionTarget
 import io.github.hypercar.settings.SettingsRevision
 import io.github.hypercar.settings.SettingsStore
@@ -115,7 +115,7 @@ internal fun HeadUnitPickerScreen(
 
     fun choose(profile: HeadUnitProfile) {
         if (profile.id == selectedId) {
-            if (target != ProjectionTarget.CarPlay) HyperCarRepo.setProjectionTarget(context, ProjectionTarget.CarPlay)
+            if (target != ProjectionTarget.CarPlay) CarCoreRepo.setProjectionTarget(context, ProjectionTarget.CarPlay)
             onClose()
             return
         }
@@ -189,7 +189,7 @@ internal fun HeadUnitPickerScreen(
                             }
                             if (target != ProjectionTarget.CarPlay) {
                                 TextButton(enabled = !connected, onClick = {
-                                    HyperCarRepo.setProjectionTarget(context, ProjectionTarget.CarPlay)
+                                    CarCoreRepo.setProjectionTarget(context, ProjectionTarget.CarPlay)
                                 }) { Text(stringResource(R.string.profile_use_carplay)) }
                             }
                         }
@@ -279,10 +279,10 @@ internal fun HeadUnitPickerScreen(
                     saving = true
                     scope.launch {
                         try {
-                            val result = HyperCarRepo.selectHeadUnitProfile(context, id, targetMac, keepTarget)
+                            val result = CarCoreRepo.selectHeadUnitProfile(context, id, targetMac, keepTarget)
                             if (result == null) {
                                 if (target != ProjectionTarget.CarPlay)
-                                    HyperCarRepo.setProjectionTarget(context, ProjectionTarget.CarPlay)
+                                    CarCoreRepo.setProjectionTarget(context, ProjectionTarget.CarPlay)
                                 onClose()
                             } else {
                                 selectionError = result
@@ -310,7 +310,7 @@ private fun BrowserPickerRow(target: ProjectionTarget, connected: Boolean, onClo
     PickerRow(title, stringResource(R.string.browser_model), HeadUnitPicker.BROWSER_BADGE,
         title, selected = target == ProjectionTarget.Browser, enabled = !connected) {
         if (target != ProjectionTarget.Browser) {
-            HyperCarRepo.setProjectionTarget(context, ProjectionTarget.Browser)
+            CarCoreRepo.setProjectionTarget(context, ProjectionTarget.Browser)
         }
         onClose()
     }

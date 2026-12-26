@@ -1,4 +1,4 @@
-﻿# HyperCar —— 每次 push 自动构建**正式签名**的 Release APK；
+﻿# CarCore —— 每次 push 自动构建**正式签名**的 Release APK；
 # **提交信息带 `[release]`（或 `[publish]`）时才发布 GitHub Release**，其余 push 只进 Artifacts。
 # **提交信息带 `[skip ci]` 时整条流水线不跑**（只改文档/注释时用）。
 #
@@ -245,7 +245,7 @@ jobs:
             echo "APK 内 libhypercar_core.so 已确认"
           fi
 
-          NAME="HyperCar-${VERSION}-release.apk"
+          NAME="CarCore-${VERSION}-release.apk"
           cp "$APK" "$NAME"
           SHA=$(sha256sum "$NAME" | cut -d' ' -f1)
           SIZE=$(du -h "$NAME" | cut -f1)
@@ -277,7 +277,7 @@ jobs:
         run: |
           set -eu
           {
-            echo "### HyperCar ${VERSION}（正式签名）"
+            echo "### CarCore ${VERSION}（正式签名）"
             echo
             echo "| 项 | 值 |"
             echo "|---|---|"
@@ -352,14 +352,14 @@ jobs:
           if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
             echo "Release $TAG 已存在，覆盖附件"
             gh release upload "$TAG" "$NAME" --repo "$REPO" --clobber
-            gh release edit "$TAG" --repo "$REPO" --title "HyperCar ${VERSION}" --notes-file notes.md --latest
+            gh release edit "$TAG" --repo "$REPO" --title "CarCore ${VERSION}" --notes-file notes.md --latest
           else
             # --target 必须指向本次运行的提交：默认会打到默认分支 HEAD，
             # 从非默认分支发布时 tag 会指错提交
             gh release create "$TAG" "$NAME" \
               --repo "$REPO" \
               --target "$GITHUB_SHA" \
-              --title "HyperCar ${VERSION}" \
+              --title "CarCore ${VERSION}" \
               --notes-file notes.md \
               --latest
           fi

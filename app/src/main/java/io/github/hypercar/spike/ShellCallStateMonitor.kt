@@ -25,7 +25,7 @@ internal class ShellCallStateMonitor(
                 registry.linkToDeath {
                     identity.beginTracking()
                     trace("precise registry=lost")
-                    Log.w("HyperCar", "CALL-AUDIO: precise call state service lost")
+                    Log.w("CarCore", "CALL-AUDIO: precise call state service lost")
                 }
                 stage = "watch_subscriptions"
                 subscriptionsListener = registry.watchSubscriptions(::subscriptionsChanged)
@@ -56,7 +56,7 @@ internal class ShellCallStateMonitor(
                     { ringing, foreground, background ->
                         val roles = PreciseCallRoles(ringing, foreground, background)
                         if (identity.onPreciseCallState(generation, subscription, roles)) {
-                            Log.i("HyperCar", "CALL-AUDIO: initial precise call states received count=${subscriptions.size}")
+                            Log.i("CarCore", "CALL-AUDIO: initial precise call states received count=${subscriptions.size}")
                         }
                     },
                     {
@@ -69,7 +69,7 @@ internal class ShellCallStateMonitor(
                 trace("precise generation=$generation sub=$subscription state_listener=registered disconnect_listener=registered")
             }
             if (identity.trackingReady(generation)) {
-                Log.i("HyperCar", "CALL-AUDIO: precise call state listeners registered count=${subscriptions.size}")
+                Log.i("CarCore", "CALL-AUDIO: precise call state listeners registered count=${subscriptions.size}")
             }
         }.onFailure { failure ->
             runCatching { unregisterCallListeners() }
@@ -97,6 +97,6 @@ internal class ShellCallStateMonitor(
     private fun logUnavailable(stage: String, failure: Throwable) {
         val reason = (failure.cause ?: failure).javaClass.simpleName
         trace("precise registration_failed $stage error=$reason")
-        Log.w("HyperCar", "CALL-AUDIO: precise call state unavailable $stage $reason")
+        Log.w("CarCore", "CALL-AUDIO: precise call state unavailable $stage $reason")
     }
 }

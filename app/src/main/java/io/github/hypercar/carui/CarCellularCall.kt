@@ -10,7 +10,7 @@ import io.github.hypercar.iap2.Iap2CallSample
 import io.github.hypercar.iap2.Iap2CallState
 import io.github.hypercar.iap2.Iap2CallStateSource
 import io.github.hypercar.iap2.Iap2InCallService
-import io.github.hypercar.session.HyperCarRepo
+import io.github.hypercar.session.CarCoreRepo
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -50,7 +50,7 @@ internal object CarCellularCall {
             TelephonyManager.CALL_STATE_OFFHOOK -> offhookStates()
             else -> flowOf(null)
         }
-    }.distinctUntilChanged().onEach { HyperCarRepo.log("CARUI-CALL: aggregate=${it?.name ?: "none"}") }
+    }.distinctUntilChanged().onEach { CarCoreRepo.log("CARUI-CALL: aggregate=${it?.name ?: "none"}") }
         .stateIn(scope, SharingStarted.WhileSubscribed(replayExpirationMillis = 0), null)
 
     private fun phoneStates(context: Context) = callbackFlow {

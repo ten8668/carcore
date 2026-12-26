@@ -119,7 +119,7 @@ object CarSpeechValidation {
             Os.fcntlInt(pipe[1].fileDescriptor, OsConstants.F_SETFL, OsConstants.O_NONBLOCK)
             val recognizer = SpeechRecognizer.createSpeechRecognizer(context, service)
             c.recognizer = recognizer
-            io.github.hypercar.session.HyperCarRepo.log("ASR-VERIFY: recognizer=${service.flattenToShortString()} externalPCM=16000/mono/PCM16; source unconfirmed")
+            io.github.hypercar.session.CarCoreRepo.log("ASR-VERIFY: recognizer=${service.flattenToShortString()} externalPCM=16000/mono/PCM16; source unconfirmed")
             mutable.value = State(CarUiText(R.string.car_speech_connecting), recognizer = service.flattenToShortString(), active = true)
             recognizer.setRecognitionListener(object : RecognitionListener {
                 override fun onReadyForSpeech(params: Bundle?) {
@@ -134,7 +134,7 @@ object CarSpeechValidation {
                     if (!valid(c)) return
                     val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty().take(300)
                     mutable.value = mutable.value.copy(message = if (text.isEmpty()) CarUiText(R.string.car_speech_no_text) else CarUiText(R.string.car_speech_finished), text = text, active = false, final = text.isNotEmpty())
-                    io.github.hypercar.session.HyperCarRepo.log("ASR-VERIFY: finalTextChars=${text.length}; source unconfirmed; no automatic action")
+                    io.github.hypercar.session.CarCoreRepo.log("ASR-VERIFY: finalTextChars=${text.length}; source unconfirmed; no automatic action")
                     finish(c)
                 }
                 override fun onPartialResults(partialResults: Bundle?) {
@@ -188,7 +188,7 @@ object CarSpeechValidation {
     private fun fail(c: Capture, message: CarUiText) {
         if (!valid(c)) { close(c); return }
         mutable.value = mutable.value.copy(message = message, active = false)
-        io.github.hypercar.session.HyperCarRepo.log("ASR-VERIFY: stopped: ${message.resolve(c.context)}; transcript not logged")
+        io.github.hypercar.session.CarCoreRepo.log("ASR-VERIFY: stopped: ${message.resolve(c.context)}; transcript not logged")
         finish(c)
     }
     @Synchronized private fun retire(c: Capture) {

@@ -127,7 +127,7 @@
     <string name="phone_installed_version">"当前版本 %1$s"</string>
     <string name="phone_later">"稍后"</string>
     <string name="phone_disconnecting_status">"断开中"</string>
-    <string name="phone_hypercar_logo">"HyperCar 标志"</string>
+    <string name="phone_hypercar_logo">"CarCore 标志"</string>
     <string name="phone_about_summary">"Android 无线 CarPlay 互联\n支持自绘界面与 CarWith"</string>
     <string name="phone_version">"版本"</string>
     <string name="phone_installed_version_label">"当前版本"</string>
@@ -152,7 +152,7 @@
     <string name="phone_update_invalid">"安装包校验未通过，请重新下载。"</string>
     <string name="phone_update_download_failed">"下载失败，请检查网络和可用存储空间后重试。"</string>
     <string name="phone_update_install_failed">"无法打开系统安装程序，请检查安装权限或重新下载。"</string>
-    <string name="phone_update_allow_install">"安装包已校验。请在系统设置中允许 HyperCar 安装应用，返回后确认更新。安装会中断投屏。"</string>
+    <string name="phone_update_allow_install">"安装包已校验。请在系统设置中允许 CarCore 安装应用，返回后确认更新。安装会中断投屏。"</string>
     <string name="phone_update_ready">"安装包已校验。安装会中断投屏，建议在断开车机后更新。"</string>
     <string name="phone_update_retry">"重新下载"</string>
     <string name="phone_update_install">"立即安装"</string>
@@ -181,7 +181,7 @@
     <string name="phone_export">"导出"</string>
     <string name="phone_clear_log">"清空"</string>
     <string name="phone_feedback">"反馈"</string>
-    <string name="phone_feedback_opened">"请优先上传「下载/HyperCar」中的最新 TXT 日志，无法上传时请粘贴日志摘要。"</string>
+    <string name="phone_feedback_opened">"请优先上传「下载/CarCore」中的最新 TXT 日志，无法上传时请粘贴日志摘要。"</string>
     <string name="phone_feedback_no_browser">"请前往 github.com/%1$s/issues 反馈，优先上传最新 TXT 日志或粘贴日志摘要。"</string>
     <string name="phone_exported_to">"已导出 "</string>
     <string name="phone_no_logs_yet">"暂无日志"</string>
@@ -238,11 +238,11 @@
     <string name="phone_show_first_time_connection_steps">"查看首次连接步骤"</string>
     <string name="phone_show_pairing_and_reconnect_steps">"查看首次连接和回连步骤"</string>
     <string name="phone_guide_bmw_reconnect_title">"宝马回连失败时"</string>
-    <string name="phone_guide_bmw_reconnect">"如果上车后没有自动连接，或点击已配对手机的 CarPlay 图标时报错，请先确认 HyperCar 正在等待连接。若尚未启动，在首页点「启动连接」。\n\n在 iDrive 打开「移动设备 → 连接新设备」，从搜索结果中选择这部手机，按提示继续。可以先保留手机和车机上的原有配对记录。"</string>
+    <string name="phone_guide_bmw_reconnect">"如果上车后没有自动连接，或点击已配对手机的 CarPlay 图标时报错，请先确认 CarCore 正在等待连接。若尚未启动，在首页点「启动连接」。\n\n在 iDrive 打开「移动设备 → 连接新设备」，从搜索结果中选择这部手机，按提示继续。可以先保留手机和车机上的原有配对记录。"</string>
     <string name="phone_guide_bmw_forget_devices">"这一步仅用于从头重新配对。取消手机蓝牙设置中与这台车的配对，再从车机「移动设备」列表删除这部手机。首次配对或按上面的步骤重试回连时可以跳过。"</string>
-    <string name="phone_guide_hypercar_source">"自绘界面需要在手机上启动 Shizuku，再回 HyperCar 授权。"</string>
+    <string name="phone_guide_hypercar_source">"自绘界面需要在手机上启动 Shizuku，再回 CarCore 授权。"</string>
     <string name="phone_guide_carwith_source">"CarWith 需要支持并已启用系统 CarWith 的小米手机。请在手机「设置 → 更多连接 → CarWith → CarLife 连接」中下载并安装 CarLife+ 插件，再开始配对。"</string>
-    <string name="phone_guide_car_plus_source">"在支持 Car+ 的 OPPO 手机中启用系统 Car+。连接时 HyperCar 会打开 Car+。"</string>
+    <string name="phone_guide_car_plus_source">"在支持 Car+ 的 OPPO 手机中启用系统 Car+。连接时 CarCore 会打开 Car+。"</string>
     <string name="phone_guide_carlife_source">"CarLife+ 需要手机自带支持无线连接的 CarLife+ 车联功能。"</string>
     <string name="phone_guide_choose_source">"根据手机支持情况选择自绘界面、CarWith（需小米手机）或 CarLife+，并完成首页提示的设置。"</string>
     <string name="phone_carlife_wireless_tip">"另外，在手机自带车联中打开 CarLife+ 无线连接，点开始连接并保持等待。"</string>
@@ -251,7 +251,7 @@
     <string name="phone_remove_previous_pairing_records">"② 删除以前的配对记录"</string>
     <string name="phone_guide_forget_devices">"如果这部手机以前和这台车配对过，请先在手机蓝牙设置中取消配对这台车，再在车机「移动设备」列表里删除这部手机。第一次配对可跳过这一步。"</string>
     <string name="phone_guide_pair_title">"③ 发起连接并确认配对"</string>
-    <string name="phone_guide_pair">"开始配对前，先在 HyperCar 首页点「启动连接」，或确认「上车自动连接」已开启，让 App 等待车机连接。\n\n%1$s在车机的「连接新设备」列表中选择手机名称。首次配对时，车机会自动检查手机是否支持 Apple CarPlay。按两边的提示确认配对，手机如果弹出加入车机 Wi-Fi 的请求，请允许。%2$s\n\n车机找不到手机时，如果首页显示「允许蓝牙可发现」，点一下并确认系统提示，再从车机搜索。如果仍找不到，打开手机「设置 → 蓝牙」并停留在该页面，让手机可被发现，再从车机重新搜索。"</string>
+    <string name="phone_guide_pair">"开始配对前，先在 CarCore 首页点「启动连接」，或确认「上车自动连接」已开启，让 App 等待车机连接。\n\n%1$s在车机的「连接新设备」列表中选择手机名称。首次配对时，车机会自动检查手机是否支持 Apple CarPlay。按两边的提示确认配对，手机如果弹出加入车机 Wi-Fi 的请求，请允许。%2$s\n\n车机找不到手机时，如果首页显示「允许蓝牙可发现」，点一下并确认系统提示，再从车机搜索。如果仍找不到，打开手机「设置 → 蓝牙」并停留在该页面，让手机可被发现，再从车机重新搜索。"</string>
     <string name="phone_guide_vehicle_tip">"当前车机：%1$s\n\n"</string>
     <string name="phone_check_the_picture_and_sound">"④ 确认画面和声音"</string>
     <string name="phone_guide_verify_connection">"看到「已连接」后，确认车机有投屏画面，试一下触摸和声音。\n\n下次上车时，请在解锁车辆前确认「上车自动连接」已开启，或先在首页手动点「启动连接」。自动连接需要在「权限与后台」允许悬浮窗。"</string>
@@ -302,7 +302,7 @@
     <string name="phone_shizuku_authorized_hint">"自绘 UI 所需授权已完成；CarWith 无需此项。"</string>
     <string name="phone_shizuku_request_hint">"点下方按钮会弹出 Shizuku 的授权框；若没弹，请先在 Shizuku 里确认服务已启动。"</string>
     <string name="phone_shizuku_start_hint">"需要先打开 Shizuku 并启动服务（无线调试配对，或 root 启动）。"</string>
-    <string name="phone_shizuku_install_hint">"自绘车机 UI 必须先安装 Shizuku，再启动服务并授权 HyperCar。点击安装可前往 GitHub 最新发布页。"</string>
+    <string name="phone_shizuku_install_hint">"自绘车机 UI 必须先安装 Shizuku，再启动服务并授权 CarCore。点击安装可前往 GitHub 最新发布页。"</string>
     <string name="phone_device_identity_bluetooth_mac">"设备身份（蓝牙 MAC）"</string>
     <string name="phone_automatic">"自动"</string>
     <string name="phone_fallback_identifier">"备用标识为 %1$s"</string>
@@ -399,7 +399,7 @@
     <string name="phone_disconnect_to_switch_projection_sources">"断开连接后可切换画面来源。"</string>
     <string name="phone_carlife_waiting_video">"车机已连接，正在等待 CarLife+ 画面"</string>
     <string name="phone_open_baidu_carlife">"打开百度 CarLife+ 独立版"</string>
-    <string name="phone_carlife_wireless_instructions">"在手机车联中打开 CarLife+ 的无线连接并开始连接，保持页面等待，HyperCar 会自动接入。"</string>
+    <string name="phone_carlife_wireless_instructions">"在手机车联中打开 CarLife+ 的无线连接并开始连接，保持页面等待，CarCore 会自动接入。"</string>
     <string name="phone_carwith_scaling_hint">"%1$s 画面按车机屏幕自动换算并按需拉伸，源画面最高 2560×2560，无需手动设置。"</string>
     <string name="phone_short_video_keys">短视频切换键</string>
     <string name="phone_short_video_keys_hint">仅在投屏前台为支持的短视频应用时，用上一首、下一首切换视频。需启动并授权 Shizuku，请在停车时使用。</string>
@@ -419,9 +419,9 @@
     <string name="phone_hypercar_source_details">"地图、音乐卡片与 Dock。必须先完成 Shizuku 安装、启动和授权。"</string>
     <string name="phone_hypercar_interface_selected">"已选择自绘车机 UI"</string>
     <string name="phone_select_hypercar_interface">"选择自绘车机 UI"</string>
-    <string name="phone_shizuku_setup_steps">"第 1 步：下载并安装 Shizuku；第 2 步：启动服务；第 3 步：授权 HyperCar。"</string>
+    <string name="phone_shizuku_setup_steps">"第 1 步：下载并安装 Shizuku；第 2 步：启动服务；第 3 步：授权 CarCore。"</string>
     <string name="phone_shizuku_start_instructions">"已安装：请在 Shizuku 内通过无线调试或 root 启动服务，再返回申请授权。"</string>
-    <string name="phone_shizuku_grant_instructions">"服务已启动：请申请授权，在 Shizuku 弹窗中允许 HyperCar。"</string>
+    <string name="phone_shizuku_grant_instructions">"服务已启动：请申请授权，在 Shizuku 弹窗中允许 CarCore。"</string>
     <string name="phone_authorized_refreshing_status">"授权已完成，正在更新状态。"</string>
     <string name="phone_download_shizuku">"前往 GitHub 下载 Shizuku 最新版"</string>
     <string name="phone_open_shizuku">"打开 Shizuku，启动服务"</string>
@@ -438,13 +438,13 @@
     <string name="phone_authorization_refresh_hint">"从安装或授权页面返回后会自动重新检查。"</string>
     <string name="phone_hypercar_calls">"自绘车机通话（实验）"</string>
     <string name="phone_instrument_map">"仪表地图"</string>
-    <string name="phone_instrument_map_install_shizuku">"请先安装并启动 Shizuku，再授权 HyperCar。"</string>
-    <string name="phone_instrument_map_start_shizuku">"请先启动 Shizuku，并在其中授权 HyperCar。"</string>
-    <string name="phone_instrument_map_authorize_shizuku">"Shizuku 已启动，请在「已授权应用」中允许 HyperCar。"</string>
-    <string name="phone_instrument_map_disconnect">"需启动 Shizuku 并授权 HyperCar。断开车机连接后可修改。"</string>
-    <string name="phone_instrument_map_hint">"需启动 Shizuku 并授权 HyperCar。将高德地图投到支持副屏地图的仪表，下次连接生效。"</string>
-    <string name="phone_system_instrument_map_hint">"需启动 Shizuku 并授权 HyperCar。仅支持有独立高德地图窗口的 CarLife+，下次连接生效。"</string>
-    <string name="phone_calls_require_shizuku">"请先启动 Shizuku 并授权 HyperCar，才能使用车机通话。"</string>
+    <string name="phone_instrument_map_install_shizuku">"请先安装并启动 Shizuku，再授权 CarCore。"</string>
+    <string name="phone_instrument_map_start_shizuku">"请先启动 Shizuku，并在其中授权 CarCore。"</string>
+    <string name="phone_instrument_map_authorize_shizuku">"Shizuku 已启动，请在「已授权应用」中允许 CarCore。"</string>
+    <string name="phone_instrument_map_disconnect">"需启动 Shizuku 并授权 CarCore。断开车机连接后可修改。"</string>
+    <string name="phone_instrument_map_hint">"需启动 Shizuku 并授权 CarCore。将高德地图投到支持副屏地图的仪表，下次连接生效。"</string>
+    <string name="phone_system_instrument_map_hint">"需启动 Shizuku 并授权 CarCore。仅支持有独立高德地图窗口的 CarLife+，下次连接生效。"</string>
+    <string name="phone_calls_require_shizuku">"请先启动 Shizuku 并授权 CarCore，才能使用车机通话。"</string>
     <string name="phone_hypercar_calls_hint">"使用车机扬声器和麦克风，需设备支持并授权 Shizuku。自绘界面可在 Android 17 及以上试用微信通话。下次连接生效。"</string>
     <string name="phone_carlife_calls_experimental">"CarLife+ 车机通话（实验）"</string>
     <string name="phone_carplus_calls">"Car+ 车机通话"</string>
@@ -492,13 +492,13 @@
     <string name="phone_display_details">"%1$s × %2$s · %3$s fps（%4$s）"</string>
     <string name="phone_brand_yadea">雅迪</string>
     <string name="phone_feedback_title">"[反馈] %1$s · %2$s · %3$s"</string>
-    <string name="phone_feedback_body">"**环境**\n- HyperCar：%1$s\n- 设备：%2$s\n- 车机：%3$s（档案 %4$s）\n\n**现象**：&lt;!-- 一句话：连不上 / 图标不出现 / 黑屏 / 触摸 / 声音 --&gt;\n\n**日志**：请优先上传「下载/HyperCar」中最新的 .txt 日志，方便定位问题。无法上传时，请粘贴剪贴板中的日志摘要。\n\n&gt; 日志可能含车机名/SSID/蓝牙 MAC，介意可自行打码。"</string>
+    <string name="phone_feedback_body">"**环境**\n- CarCore：%1$s\n- 设备：%2$s\n- 车机：%3$s（档案 %4$s）\n\n**现象**：&lt;!-- 一句话：连不上 / 图标不出现 / 黑屏 / 触摸 / 声音 --&gt;\n\n**日志**：请优先上传「下载/CarCore」中最新的 .txt 日志，方便定位问题。无法上传时，请粘贴剪贴板中的日志摘要。\n\n&gt; 日志可能含车机名/SSID/蓝牙 MAC，介意可自行打码。"</string>
     <string name="phone_feedback_compact_device">"%1$s｜Android %2$s（SDK %3$d）"</string>
-    <string name="phone_feedback_compact_body">"**环境**\n- HyperCar：%1$s\n- 设备：%2$s\n- 车机：%3$s（档案 %4$s）\n\n**现象**：\n\n**日志**：请优先上传「下载/HyperCar」中最新的 .txt 日志，方便定位问题。无法上传时，请粘贴剪贴板中的日志摘要。\n\n&gt; 提交前请检查并遮盖隐私信息。"</string>
+    <string name="phone_feedback_compact_body">"**环境**\n- CarCore：%1$s\n- 设备：%2$s\n- 车机：%3$s（档案 %4$s）\n\n**现象**：\n\n**日志**：请优先上传「下载/CarCore」中最新的 .txt 日志，方便定位问题。无法上传时，请粘贴剪贴板中的日志摘要。\n\n&gt; 提交前请检查并遮盖隐私信息。"</string>
     <string name="phone_feedback_product">"、product=%1$s"</string>
     <string name="phone_feedback_build">"（编译 %1$s）"</string>
     <string name="phone_feedback_device_summary">"%1$s（device=%2$s%3$s）｜Android %4$s（SDK %5$d）｜系统版本 %6$s%7$s"</string>
-    <string name="phone_feedback_environment_summary">"HyperCar %1$s｜%2$s"</string>
+    <string name="phone_feedback_environment_summary">"CarCore %1$s｜%2$s"</string>
     <string name="phone_feedback_target">"目标车机：%1$s（档案 %2$s）"</string>
     <string name="phone_developer_menu">开发者菜单</string>
     <string name="phone_developer_mode_enabled">已在设置中显示开发者菜单</string>

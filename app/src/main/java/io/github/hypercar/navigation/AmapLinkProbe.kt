@@ -10,7 +10,7 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.Parcel
 import android.os.ParcelFileDescriptor
-import io.github.hypercar.session.HyperCarRepo
+import io.github.hypercar.session.CarCoreRepo
 import org.json.JSONObject
 import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
@@ -22,7 +22,7 @@ internal object AmapLinkProbe {
     private val main = Handler(Looper.getMainLooper())
     private var active: Reader? = null
     @Synchronized fun start(context: Context, mapStarted: Boolean = false) {
-        if (!HyperCarRepo.mapNavigationAllowed && !HyperCarRepo.carLifeLinkTripAllowed) return
+        if (!CarCoreRepo.mapNavigationAllowed && !CarCoreRepo.carLifeLinkTripAllowed) return
         if (active?.diagnosticOnly == true) { active?.close(); active = null }
         val reader = active ?: Reader(context.applicationContext, diagnosticOnly = false).also { active = it }
         reader.bind(mapStarted) // A real map launch renews an exhausted startup retry budget.
@@ -30,7 +30,7 @@ internal object AmapLinkProbe {
     @Synchronized fun stop() { active?.close(); active = null }
     /** DUMP-protected diagnostics exercise exactly the production binding implementation. */
     @Synchronized fun startForDebug(context: Context) {
-        if (active != null) { HyperCarRepo.log("HUD-DEBUG: 已在运行"); return }
+        if (active != null) { CarCoreRepo.log("HUD-DEBUG: 已在运行"); return }
         active = Reader(context.applicationContext, diagnosticOnly = true).also { it.bind() }
     }
     @Synchronized fun stopForDebug() {
@@ -54,7 +54,7 @@ internal object AmapLinkProbe {
         private val sampledTypes = mutableSetOf<Int>()
         private val captureFile = java.io.File(context.getExternalFilesDir("diagnostics"), "hud-link-capture.json")
         private val sourceUid = runCatching { context.packageManager.getApplicationInfo("com.autonavi.minimap", 0).uid }.getOrDefault(-1)
-        private fun log(message: String) = HyperCarRepo.log("HUD-LINK: $message")
+        private fun log(message: String) = CarCoreRepo.log("HUD-LINK: $message")
         private fun queue(task: () -> Unit) {
             if (closed) return
             try { worker.execute { if (!closed) runCatching(task).onFailure { log("error=${it.javaClass.simpleName}") } } }
@@ -226,12 +226,12 @@ internal object AmapLinkProbe {
                     if (mapDiagnosticValues[type] != diagnostic && mapDiagnosticLines < 64) {
                         mapDiagnosticValues[type] = diagnostic
                         mapDiagnosticLines++
-                        HyperCarRepo.log("MAP-NAV-EVENT: $diagnostic")
+                        CarCoreRepo.log("MAP-NAV-EVENT: $diagnostic")
                     }
                 }
             }
             if (json.optInt("bizType") == 113 && navigationToken != 0L &&
-                (HyperCarRepo.mapNavigationAllowed || HyperCarRepo.carLifeLinkTripAllowed)) {
+                (CarCoreRepo.mapNavigationAllowed || CarCoreRepo.carLifeLinkTripAllowed)) {
                 val items = runCatching { org.json.JSONArray(json.optString("datas")) }.getOrNull()
                 val now = android.os.SystemClock.elapsedRealtime()
                 var changed = false

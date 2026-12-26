@@ -18,7 +18,7 @@ import io.github.hypercar.carui.MapPreview
 import io.github.hypercar.carui.MapProvider
 import io.github.hypercar.core.RustCoreBridge
 import io.github.hypercar.core.StatusStrings
-import io.github.hypercar.session.HyperCarRepo
+import io.github.hypercar.session.CarCoreRepo
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -29,14 +29,14 @@ import kotlinx.coroutines.launch
 internal object AmapAutoNavigation {
     private const val ACTION = "AUTONAVI_STANDARD_BROADCAST_SEND"
     private val main = Handler(Looper.getMainLooper())
-    private val strings = StatusStrings { id, args -> HyperCarRepo.applicationResources?.getString(id, *args).orEmpty() }
+    private val strings = StatusStrings { id, args -> CarCoreRepo.applicationResources?.getString(id, *args).orEmpty() }
     @Volatile private var active: Reader? = null
 
     @Synchronized
     fun bind(context: Context, display: MapPreview.ProjectionDisplay, session: MapLaunchSession, owner: Long?) {
-        if (owner == null || owner != HyperCarRepo.projectionOwner.value) return
+        if (owner == null || owner != CarCoreRepo.projectionOwner.value) return
         if (!MapPreview.ownsAutoDisplay(display) || session !== MapApps.launchSession ||
-            !HyperCarRepo.autoMapNavigationAllowed) return
+            !CarCoreRepo.autoMapNavigationAllowed) return
         if (active?.current() == true) return // same task, card <-> fullscreen
         stop()
         val app = context.applicationContext
@@ -51,10 +51,10 @@ internal object AmapAutoNavigation {
         try {
             ContextCompat.registerReceiver(app, reader, IntentFilter(ACTION), ContextCompat.RECEIVER_EXPORTED)
             reader.watchVehicle()
-            HyperCarRepo.log("AMAP-AUTO: 监听导航 display=${display.id} owner=$owner")
+            CarCoreRepo.log("AMAP-AUTO: 监听导航 display=${display.id} owner=$owner")
         } catch (e: RuntimeException) {
             stop()
-            HyperCarRepo.log("AMAP-AUTO: 导航广播注册失败 ${e.javaClass.simpleName}")
+            CarCoreRepo.log("AMAP-AUTO: 导航广播注册失败 ${e.javaClass.simpleName}")
         }
     }
 
@@ -64,7 +64,7 @@ internal object AmapAutoNavigation {
         HudSourceWrites.publish {
             active = null
             main.removeCallbacks(reader.expiry)
-            if (reader.state.generation != null && reader.owner == HyperCarRepo.projectionOwner.value) {
+            if (reader.state.generation != null && reader.owner == CarCoreRepo.projectionOwner.value) {
                 RustCoreBridge.nativeEndNavigationRoute()
             }
         }
@@ -112,10 +112,10 @@ internal object AmapAutoNavigation {
             return try {
                 if (!current()) return false
                 app.sendBroadcast(command)
-                HyperCarRepo.log("AMAP-AUTO: TX 10048 mode=$mode display=${display.id}")
+                CarCoreRepo.log("AMAP-AUTO: TX 10048 mode=$mode display=${display.id}")
                 true
             } catch (e: RuntimeException) {
-                HyperCarRepo.log("AMAP-AUTO: 昼夜模式 10048 失败 ${e.javaClass.simpleName}")
+                CarCoreRepo.log("AMAP-AUTO: 昼夜模式 10048 失败 ${e.javaClass.simpleName}")
                 false
             }
         }
@@ -133,20 +133,20 @@ internal object AmapAutoNavigation {
             return try {
                 if (!current()) return false
                 app.sendBroadcast(command)
-                if (lamp != null) HyperCarRepo.log("AMAP-AUTO: TX 10017 night=${lamp == 0} display=${display.id}")
+                if (lamp != null) CarCoreRepo.log("AMAP-AUTO: TX 10017 night=${lamp == 0} display=${display.id}")
                 true
             } catch (e: RuntimeException) {
-                HyperCarRepo.log("AMAP-AUTO: 昼夜信号 $key 失败 ${e.javaClass.simpleName}")
+                CarCoreRepo.log("AMAP-AUTO: 昼夜信号 $key 失败 ${e.javaClass.simpleName}")
                 false
             }
         }
 
         val expiry = Runnable { update { state.expire(SystemClock.elapsedRealtime()) } }
 
-        fun current() = active === this && owner == HyperCarRepo.projectionOwner.value &&
+        fun current() = active === this && owner == CarCoreRepo.projectionOwner.value &&
             CarReceiverUi.state.value.session == uiSession && session === MapApps.launchSession &&
             MapPreview.ownsAutoDisplay(display) &&
-            HyperCarRepo.autoMapNavigationAllowed
+            CarCoreRepo.autoMapNavigationAllowed
 
         private fun update(change: () -> Unit) = HudSourceWrites.publish {
             if (!current()) return@publish
@@ -157,7 +157,7 @@ internal object AmapAutoNavigation {
             // Replanning invalidates queued HUD data without stopping the active guidance audio.
             if (after == null) RustCoreBridge.nativeEndNavigationRoute()
             else if (before == null) RustCoreBridge.nativeBeginNavigationRoute()
-            HyperCarRepo.log("AMAP-AUTO: display=${display.id} route=${after ?: "end"}")
+            CarCoreRepo.log("AMAP-AUTO: display=${display.id} route=${after ?: "end"}")
         }
 
         @Suppress("DEPRECATION")
@@ -170,7 +170,7 @@ internal object AmapAutoNavigation {
                 if (type == 10016 || type == 60020 || type == 10019) {
                     val status = intent.getIntExtra("EXTRA_STATE", -1)
                     if (type == 10019 && (status == 37 || status == 38)) {
-                        HyperCarRepo.log("AMAP-AUTO: RX 10019 night=${status == 38} display=${display.id}")
+                        CarCoreRepo.log("AMAP-AUTO: RX 10019 night=${status == 38} display=${display.id}")
                     }
                     val kind = intent.getIntExtra("EXTRA_TYPE", -1)
                     appearance.receive(CarReceiverUi.state.value, type, kind, status, CarUiSettings.themeMode, systemNight())
@@ -191,7 +191,7 @@ internal object AmapAutoNavigation {
                         if (state.generation != null) main.postDelayed(expiry, AmapAutoNavigationState.GUIDE_TTL - age)
                     } else if (type == 60073 && !signalSeen && state.snapshot(now, forHud = true)?.hudSignal != null) {
                         signalSeen = true
-                        HyperCarRepo.log("AMAP-AUTO: 收到有效信号灯倒计时 display=${display.id}")
+                        CarCoreRepo.log("AMAP-AUTO: 收到有效信号灯倒计时 display=${display.id}")
                     }
                 }
             } catch (_: RuntimeException) {

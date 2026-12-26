@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-  HyperCar 本地一键出包（Windows + pwsh）。
+  CarCore 本地一键出包（Windows + pwsh）。
 
 .DESCRIPTION
   默认使用 D:\devtools 下的工具链（可用环境变量 HYPERCAR_DEVTOOLS 覆盖）：

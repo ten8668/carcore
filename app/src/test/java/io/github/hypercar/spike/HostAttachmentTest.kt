@@ -71,7 +71,7 @@ class HostAttachmentTest {
     }
 
     @Test fun legacyContextIsPinnedOnlyAfterVerifyingTheFullUidInTheCallersUser() {
-        // HyperCar is installed for user 0 and user 10. Either profile can own its own service.
+        // CarCore is installed for user 0 and user 10. Either profile can own its own service.
         val resolved = mutableListOf<Pair<String, Int>>()
         val contexts = ShellHostContext<Int>(null, { it }) { pkg, caller ->
             resolved += pkg to caller

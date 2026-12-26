@@ -22,7 +22,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 
 // 说明：本文件是「浏览器投屏」的零依赖 HTTP + WebSocket 服务器。
-// 为什么手写：HyperCar 不引入 Ktor/NanoHTTPD，而 Android 上没有 com.sun.net.httpserver，
+// 为什么手写：CarCore 不引入 Ktor/NanoHTTPD，而 Android 上没有 com.sun.net.httpserver，
 // 所以只能用 java.net.ServerSocket 自己解析 HTTP 与 RFC 6455 帧。整个文件只用 java.*，
 // 方便在本地 JVM 单测里直接跑（不需要 Robolectric / 真机）。
 

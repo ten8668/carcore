@@ -8,14 +8,14 @@ import android.content.Intent
 import android.os.SystemClock
 import android.provider.Settings
 import io.github.hypercar.session.AutomaticConnectionPause
-import io.github.hypercar.session.HyperCarRepo
+import io.github.hypercar.session.CarCoreRepo
 import io.github.hypercar.settings.SettingsStore
 
 /** Inexact wake-up backup when Android reclaims the process during the manual-stop pause. */
 class AutomaticConnectionResume : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val result = goAsync()
-        HyperCarRepo.startAutomaticListening(context).invokeOnCompletion { result.finish() }
+        CarCoreRepo.startAutomaticListening(context).invokeOnCompletion { result.finish() }
     }
 
     companion object {

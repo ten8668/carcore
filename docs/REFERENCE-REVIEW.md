@@ -1,6 +1,6 @@
 # 参考实现与证据边界
 
-接收端与手机发送端的职责不同。以下固定版本用于核对源码中的机制。实车行为以实际报文、车辆型号和测试条件为准，HyperCar 的验证范围见[验证记录](VALIDATION.md)。
+接收端与手机发送端的职责不同。以下固定版本用于核对源码中的机制。实车行为以实际报文、车辆型号和测试条件为准，CarCore 的验证范围见[验证记录](VALIDATION.md)。
 
 | 来源 | 参考范围 | 证据边界 |
 |---|---|---|
@@ -33,4 +33,4 @@
 | 会话头 | `RtspConnection` 保存成功响应里的 Session 标识并用于后续请求，去掉分号后的参数。 |
 | 接入重试 | `CarlifeConnectService.java:597/699/725/739` 和 `provider/ProviderRetry.java` 显示 Provider 保存 Surface，按目标蓝牙重连或退避重新启动单轮会话。`ConnectionService.java:973/988` 先完成本轮蓝牙引导再申请网络，`network/Ct5ExistingWifi.java:110` 按本轮 SSID、接收端标识、地址及路由复用已连网络。 |
 
-独立的 HyperCar 基线 `e9773bb` 和 MBUX00081 实车导出 `hypercar-log-20261109-080432.txt` 可用于对照。两轮样本均在会话内 `/info`、RECORD 成功后收到屏幕和音频 SETUP 空 400，视频 TCP 写帧计数、音频包计数均为零。重组的四个出站资源 plist 均正确包含整数 `speechMode=-1`。车机返回的资源回复是空字典。实际启用的奔驰策略及实车验证见[车机档案](HEADUNIT-PROFILES.md)。
+独立的 CarCore 基线 `e9773bb` 和 MBUX00081 实车导出 `hypercar-log-20261109-080432.txt` 可用于对照。两轮样本均在会话内 `/info`、RECORD 成功后收到屏幕和音频 SETUP 空 400，视频 TCP 写帧计数、音频包计数均为零。重组的四个出站资源 plist 均正确包含整数 `speechMode=-1`。车机返回的资源回复是空字典。实际启用的奔驰策略及实车验证见[车机档案](HEADUNIT-PROFILES.md)。

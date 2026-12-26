@@ -104,7 +104,7 @@ class SpikeShellService @JvmOverloads constructor(context: Context? = null) : IS
             return super.onTransact(code, data, reply, flags)
         }
         if (!hostContext.authorize(android.os.Binder.getCallingUid()))
-            throw SecurityException("HyperCar UserService caller UID mismatch")
+            throw SecurityException("CarCore UserService caller UID mismatch")
         if (!idle.begin()) throw DeadObjectException()
         return try { super.onTransact(code, data, reply, flags) }
         finally { idle.end(SystemClock.elapsedRealtime()) }
@@ -1207,7 +1207,7 @@ class SpikeShellService @JvmOverloads constructor(context: Context? = null) : IS
     }
 
     private companion object {
-        private const val TAG = "HyperCar-SpikeShell"
+        private const val TAG = "CarCore-SpikeShell"
         private const val IDLE_TIMEOUT_MS = 3 * 60_000L
         private val lock = Any()
         private var display: VirtualDisplay? = null

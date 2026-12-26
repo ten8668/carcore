@@ -45,7 +45,7 @@ import io.github.hypercar.settings.AppThemeMode
 import io.github.hypercar.ui.components.GlassLightSource
 import io.github.hypercar.ui.components.glassOrNull
 import io.github.hypercar.ui.components.liquidSurface
-import io.github.hypercar.ui.theme.HyperCarTheme
+import io.github.hypercar.ui.theme.CarCoreTheme
 import kotlin.math.roundToInt
 
 /** Match the wallpaper's centred ContentScale.Crop in root pixels, including viewArea offsets. */
@@ -76,7 +76,7 @@ internal fun CarGlassTheme(bounds: DisplayRect, content: @Composable (Bitmap?) -
     }
     val wallpaper = cached ?: decoded
     val lights = rememberFrost(wallpaper, bounds, rememberGlassSample(wallpaper, 64))
-    HyperCarTheme(if (dark) AppThemeMode.Dark else AppThemeMode.Light) {
+    CarCoreTheme(if (dark) AppThemeMode.Dark else AppThemeMode.Light) {
         GlassLightSource(lights, frosted = true) { content(wallpaper) }
     }
 }

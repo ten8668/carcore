@@ -44,7 +44,7 @@
     <string name="car_play">播放</string>
     <string name="car_next_track">下一首</string>
     <string name="car_play_on_phone">在手机上播放音乐，即可在这里控制</string>
-    <string name="car_grant_notification_access">请在手机的 HyperCar 设置中开启通知使用权</string>
+    <string name="car_grant_notification_access">请在手机的 CarCore 设置中开启通知使用权</string>
     <string name="car_choose_app">选择应用</string>
     <string name="car_no_music_sources">未发现可用的音乐应用</string>
     <string name="car_apps">应用</string>
@@ -128,7 +128,7 @@
     <string name="car_speech_android_13">外部音频识别验证需要 Android 13 或以上</string>
     <string name="car_speech_no_service">未找到可用的系统识别服务，请先安装或启用兼容识别器</string>
     <string name="car_speech_select_service">存在多个识别服务，请先在系统设置选择默认识别器</string>
-    <string name="car_speech_mic_permission">请先授予 HyperCar 录音权限，再重试验证</string>
+    <string name="car_speech_mic_permission">请先授予 CarCore 录音权限，再重试验证</string>
     <string name="car_speech_invalid_text">识别文字为空或过长</string>
     <string name="car_speech_xiaoai_unavailable">当前小爱文本入口不可用</string>
     <string name="car_speech_xiaoai_permission">当前小爱文本入口需要本应用没有的权限</string>
@@ -165,7 +165,7 @@
     <string name="car_projection_landscape_failed">未能在车机上横屏打开此应用</string>
     <string name="car_map_loading">正在打开地图…</string>
     <string name="car_map_opening">正在打开%1$s…</string>
-    <string name="car_map_shizuku_failed">无法连接 Shizuku，请确认服务已运行且已授权 HyperCar。</string>
+    <string name="car_map_shizuku_failed">无法连接 Shizuku，请确认服务已运行且已授权 CarCore。</string>
     <string name="car_map_fullscreen">全屏地图</string>
     <string name="car_map_source_changed">地图来源已切换</string>
     <string name="car_map_layout_error">地图布局切换失败</string>

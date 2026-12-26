@@ -11,7 +11,7 @@ concurrency: feedback-logs-${{ github.event.issue.number }}
 
 jobs:
   remind:
-    if: github.event.issue.user.type == 'User' && contains(github.event.issue.body, 'HyperCar')
+    if: github.event.issue.user.type == 'User' && contains(github.event.issue.body, 'CarCore')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

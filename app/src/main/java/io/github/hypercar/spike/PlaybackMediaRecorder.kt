@@ -43,12 +43,12 @@ internal class PlaybackMediaRecorder(
             }
         } catch (error: Exception) {
             val target = if (replacesPolicy) "MEDIA route" else "media recorder"
-            Log.w("HyperCar", "CARUI-AUDIO: post-call $target replacement failed: ${error.message}")
+            Log.w("CarCore", "CARUI-AUDIO: post-call $target replacement failed: ${error.message}")
             null
         }
         if (replaced != null) {
             val target = if (replacesPolicy) "MEDIA route" else "media recorder"
-            Log.i("HyperCar", "CARUI-AUDIO: post-call $target replaced")
+            Log.i("CarCore", "CARUI-AUDIO: post-call $target replaced")
             return replaced
         }
         return current()?.read(buffer, 0, buffer.size, AudioRecord.READ_BLOCKING) ?: AudioRecord.ERROR_INVALID_OPERATION

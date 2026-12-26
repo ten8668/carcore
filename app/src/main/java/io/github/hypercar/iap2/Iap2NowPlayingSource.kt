@@ -2,7 +2,7 @@ package io.github.hypercar.iap2
 
 import android.graphics.Bitmap
 import io.github.hypercar.settings.InstrumentMusicMode
-import io.github.hypercar.session.HyperCarRepo
+import io.github.hypercar.session.CarCoreRepo
 import io.github.hypercar.session.InstrumentEvent
 import io.github.hypercar.carui.CarReceiverUi
 import android.os.SystemClock
@@ -62,20 +62,20 @@ internal object Iap2NowPlayingSource {
 
     internal fun displayCurrent(sample: Iap2NowPlaying): Boolean {
         sample.carPlusOwner?.let { owner ->
-            if (HyperCarRepo.projectionOwner.value != owner) return false
+            if (CarCoreRepo.projectionOwner.value != owner) return false
             val live = carLife.fallback(owner, MusicBridge.state.value) ?: return false
             return live.track() == sample.track() && live.status == sample.status
         }
         val owner = sample.lyricOwner ?: return true
-        if (HyperCarRepo.projectionOwner.value != owner || !MusicBridge.ownsInstrumentLyrics(owner)) return false
+        if (CarCoreRepo.projectionOwner.value != owner || !MusicBridge.ownsInstrumentLyrics(owner)) return false
         val state = MusicBridge.state.value
-        return matchesDisplay(sample, state, HyperCarRepo.instrumentMusicMode, currentLine(state))
+        return matchesDisplay(sample, state, CarCoreRepo.instrumentMusicMode, currentLine(state))
     }
 
     private fun fallback(state: NowPlaying): Iap2NowPlaying? {
-        val owner = HyperCarRepo.projectionOwner.value
+        val owner = CarCoreRepo.projectionOwner.value
         carLife.fallback(owner, state)?.let {
-            HyperCarRepo.noteInstrument(owner, InstrumentEvent.Fallback)
+            CarCoreRepo.noteInstrument(owner, InstrumentEvent.Fallback)
             return it
         }
         return carLife.fallbackSnapshot(owner)
@@ -83,7 +83,7 @@ internal object Iap2NowPlayingSource {
 
     internal fun liveTrack(): Iap2NowPlayingTrack {
         val state = sessionState()
-        val owner = HyperCarRepo.projectionOwner.value
+        val owner = CarCoreRepo.projectionOwner.value
         carLife.fallback(owner, state)?.track()?.let { return it }
         if (state.available) {
             artworkKey(state)?.let { return it }
@@ -98,7 +98,7 @@ internal object Iap2NowPlayingSource {
         if (state.available) {
             return state.playbackStatus
         }
-        val owner = HyperCarRepo.projectionOwner.value
+        val owner = CarCoreRepo.projectionOwner.value
         return carLife.fallback(owner, state)?.status ?: carLife.fallbackStatus(owner) ?: 0
     }
 
@@ -151,9 +151,9 @@ internal object Iap2NowPlayingSource {
     }
 
     private fun fromState(state: NowPlaying, artwork: ByteArray?, pending: Boolean): Iap2NowPlaying {
-        val owner = HyperCarRepo.projectionOwner.value
+        val owner = CarCoreRepo.projectionOwner.value
         carLife.fallback(owner, state)?.let {
-            HyperCarRepo.noteInstrument(owner, InstrumentEvent.Fallback)
+            CarCoreRepo.noteInstrument(owner, InstrumentEvent.Fallback)
             return it
         }
         if (!state.available) return Iap2NowPlaying()
@@ -168,10 +168,10 @@ internal object Iap2NowPlayingSource {
             details = state.mediaDetails, artworkPending = pending,
             positionAnchor = positionAnchor, canSeek = state.mediaDetails.canSeek)
         val sample = carLife.enrich(owner, state, nowPlaying)
-        val mode = HyperCarRepo.instrumentMusicMode
+        val mode = CarCoreRepo.instrumentMusicMode
         if (owner == null || mode == InstrumentMusicMode.Standard || !MusicBridge.ownsInstrumentLyrics(owner)) return sample
         val rendered = display(sample, mode, currentLine(state))
-        if (rendered !== sample) HyperCarRepo.noteInstrument(owner, InstrumentEvent.Lyric)
+        if (rendered !== sample) CarCoreRepo.noteInstrument(owner, InstrumentEvent.Lyric)
         return rendered.copy(lyricOwner = owner, lyricRevision = state.lyricRevision)
     }
     private fun encode(image: Bitmap): ByteArray? {

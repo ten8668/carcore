@@ -5,7 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
 import io.github.hypercar.core.StatusStrings
-import io.github.hypercar.session.HyperCarRepo
+import io.github.hypercar.session.CarCoreRepo
 import org.json.JSONObject
 
 /** Explicit shell broadcast only. No caller-supplied route data or protocol packets. */
@@ -17,13 +17,13 @@ class DebugNavigationReceiver : BroadcastReceiver() {
                 resultData = "off"
             }
             "demo" -> {
-                if (!HyperCarRepo.hudNavigationAllowed || NavigationSources.ownedRouteGeneration() != null) {
+                if (!CarCoreRepo.hudNavigationAllowed || NavigationSources.ownedRouteGeneration() != null) {
                     resultData = "HUD disabled or real route active"
                     return
                 }
                 val strings = StatusStrings(context.resources::getString)
                 HudSourceWrites.publish {
-                    if (HyperCarRepo.hudNavigationAllowed) {
+                    if (CarCoreRepo.hudNavigationAllowed) {
                         NavigationSources.preview.set(DebugHudDrive(SystemClock.elapsedRealtime(), strings)::sample)
                         resultData = "demo"
                     }

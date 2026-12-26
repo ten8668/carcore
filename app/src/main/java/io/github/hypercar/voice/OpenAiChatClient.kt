@@ -53,7 +53,7 @@ internal object OpenAiChatClient {
         apiKey: String,
         model: String,
         userText: String,
-        log: (String) -> Unit = io.github.hypercar.session.HyperCarRepo::log,
+        log: (String) -> Unit = io.github.hypercar.session.CarCoreRepo::log,
     ): LlmVoiceReply =
         withContext(Dispatchers.IO) {
             if (baseUrl.isBlank() || model.isBlank() || (apiKey.isBlank() && !isLocalEndpoint(baseUrl))) {

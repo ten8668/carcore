@@ -11,7 +11,7 @@ import io.github.hypercar.session.AsyncLogcat as Log
 import io.github.hypercar.bluetooth.BtProfiles
 import io.github.hypercar.bluetooth.CarAclPolicy
 import io.github.hypercar.bluetooth.CarTargetPolicy
-import io.github.hypercar.session.HyperCarRepo
+import io.github.hypercar.session.CarCoreRepo
 import io.github.hypercar.settings.SettingsStore
 
 /**
@@ -40,7 +40,7 @@ class CarBluetoothReceiver : BroadcastReceiver() {
         }
         val app = context.applicationContext
         // 每次都读开关：进程可能刚被广播冷启动，无内存缓存可依赖
-        val shouldForward = HyperCarRepo.hasCurrentSession || (SettingsStore.autoConnect && !SettingsStore.standbyPaused)
+        val shouldForward = CarCoreRepo.hasCurrentSession || (SettingsStore.autoConnect && !SettingsStore.standbyPaused)
 
         val device = deviceOf(intent)
         if (device == null) {
@@ -60,9 +60,9 @@ class CarBluetoothReceiver : BroadcastReceiver() {
             return
         }
         val observedAt = SystemClock.elapsedRealtime()
-        HyperCarRepo.recordLiveCarAcl(address, connected, observedAt)
+        CarCoreRepo.recordLiveCarAcl(address, connected, observedAt)
         if (!shouldForward) return
-        val forwardAcl = connected || HyperCarRepo.onCarAclDisconnected(address, BtProfiles.isSelfDrop(address), observedAt)
+        val forwardAcl = connected || CarCoreRepo.onCarAclDisconnected(address, BtProfiles.isSelfDrop(address), observedAt)
         val name = runCatching { device.name }.getOrNull()
         if (!isTargetCar(device, address, name)) {
             Log.i(TAG, "忽略非车机蓝牙 $name（$address）")
@@ -73,7 +73,7 @@ class CarBluetoothReceiver : BroadcastReceiver() {
         // 会话，并与前台服务的 ACTION_STOP 串成刷屏回环（历史故障）。
         if (!forwardAcl) {
             val now = observedAt
-            HyperCarRepo.recordProfileDropAcl(address, now)
+            CarCoreRepo.recordProfileDropAcl(address, now)
             if (now - lastSelfDropLogAt > SELF_DROP_LOG_THROTTLE_MILLIS) {
                 lastSelfDropLogAt = now
                 Log.i(TAG, "忽略 ACL 断开（$name）：iAP2 建链主动断开音频配置文件所致，不按「下车」处理")

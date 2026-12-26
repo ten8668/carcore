@@ -2,7 +2,7 @@
 name = "hypercar_core"
 version = "0.1.0"
 edition = "2021"
-description = "HyperCar 核心层：本机自绘画面 → AirPlay 推流（宝马 ID8.5 等 CarPlay 车机）"
+description = "CarCore 核心层：本机自绘画面 → AirPlay 推流（宝马 ID8.5 等 CarPlay 车机）"
 
 [lib]
 crate-type = ["cdylib"]
@@ -70,6 +70,6 @@ codegen-units = 1
 # 不要 panic = "abort"：abort 会把「某个 unwrap 踩空」直接变成整个进程消失
 # （2026-10-23 20:30：连上 AirPlay 端口后 App 秒崩、内存日志全丢，无从定位）。
 # 保持默认 unwind 后，tokio 任务内的 panic 由任务边界捕获，lib.rs 的看门狗把它
-# 报成「引擎任务异常退出」；panic hook 再把 PANIC 行打到 logcat（tag HyperCar-Core）。
+# 报成「引擎任务异常退出」；panic hook 再把 PANIC 行打到 logcat（tag CarCore-Core）。
 strip = true
 

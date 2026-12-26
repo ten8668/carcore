@@ -37,7 +37,7 @@ object BluetoothDiscoveryWatchdog {
                 schedule = { delay, close ->
                     val task = timer.schedule({ close() }, delay, TimeUnit.MILLISECONDS)
                     Closeable { task.cancel(false) }
-                }, log = { endResult.set(it); done.countDown(); Log.i("HyperCar-BT-Discovery", it) },
+                }, log = { endResult.set(it); done.countDown(); Log.i("CarCore-BT-Discovery", it) },
             )
             controller = lease
             val result = lease.begin(token, seconds)

@@ -603,7 +603,7 @@ internal class RouteGuidanceSession(
                 fields += Iap2Csm.u16(0x11, if (laneGroups != null) 1 else 0)
                 fields += Iap2Csm.u8(0x12, if (laneGroups != null) 1 else 0)
             }
-            if (subscription.source) fields += Iap2Csm.string(0x13, current?.sourceName ?: "HyperCar")
+            if (subscription.source) fields += Iap2Csm.string(0x13, current?.sourceName ?: "CarCore")
             if (subscription.support) fields += Iap2Csm.u8(0x14, if (enabled) 1 else 0)
             val retainTrip: (() -> Unit)? = if (receiverTripCache != null && current?.state == 1) ({
                 if (publishedTrip.components[component] === cache) {

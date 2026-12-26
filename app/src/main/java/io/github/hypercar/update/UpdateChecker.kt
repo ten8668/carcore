@@ -2,7 +2,7 @@ package io.github.hypercar.update
 
 import android.content.Context
 import io.github.hypercar.BuildConfig
-import io.github.hypercar.session.HyperCarRepo
+import io.github.hypercar.session.CarCoreRepo
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -101,7 +101,7 @@ internal class UpdateChecks {
 
 object UpdateCenter {
 
-    private const val API = "https://api.github.com/repos/fw867/hypercar/releases/latest"
+    private const val API = "https://api.github.com/repos/ten8668/carcore/releases/latest"
     private const val PREFS = "hypercar_update"
     private const val KEY_LAST_CHECK = "last_auto_check_at"
     private const val KEY_DISMISSED = "dismissed_tag"
@@ -139,7 +139,7 @@ object UpdateCenter {
         val prefs = prefs(context)
         if (!shouldOffer(info.version, prefs.getString(KEY_DISMISSED, null))) return false
         prefs.edit().putString(KEY_DISMISSED, info.tag).putLong(KEY_LAST_CHECK, System.currentTimeMillis()).apply()
-        HyperCarRepo.log("UPDATE: 启动提醒已显示 ${info.tag}")
+        CarCoreRepo.log("UPDATE: 启动提醒已显示 ${info.tag}")
         return true
     }
 
@@ -155,7 +155,7 @@ object UpdateCenter {
             val last = prefs.getLong(KEY_LAST_CHECK, 0L)
             val now = System.currentTimeMillis()
             if (!due(enabled, last, now)) {
-                HyperCarRepo.log(if (enabled) "UPDATE: 自动检查间隔未到，距上次 ${(now - last) / 60000} 分钟" else "UPDATE: 启动检查已关闭")
+                CarCoreRepo.log(if (enabled) "UPDATE: 自动检查间隔未到，距上次 ${(now - last) / 60000} 分钟" else "UPDATE: 启动检查已关闭")
                 return
             }
         }
@@ -172,7 +172,7 @@ object UpdateCenter {
                 is UpdateUiState.Failed -> "检查失败 ${result.message.take(120)}"
                 else -> return@launch
             }
-            HyperCarRepo.log("UPDATE: startup=$startup current=$currentVersion $outcome")
+            CarCoreRepo.log("UPDATE: startup=$startup current=$currentVersion $outcome")
         }
     }
 
@@ -197,7 +197,7 @@ object UpdateCenter {
             requestMethod = "GET"
             setRequestProperty("Accept", "application/vnd.github+json")
             // GitHub 要求带 User-Agent，否则 403
-            setRequestProperty("User-Agent", "HyperCar/${BuildConfig.VERSION_NAME}")
+            setRequestProperty("User-Agent", "CarCore/${BuildConfig.VERSION_NAME}")
         }
         try {
             val code = conn.responseCode
@@ -230,8 +230,8 @@ object UpdateCenter {
     internal fun releaseAsset(tag: String, size: Long, hash: String?): ReleaseInfo? {
         if (!tag.matches(Regex("""[vV]?\d+(\.\d+){1,4}"""))) return null
         val version = tag.trimStart('v', 'V')
-        val base = "https://github.com/fw867/hypercar/releases"
-        val name = "HyperCar-$version-release.apk"
+        val base = "https://github.com/ten8668/carcore/releases"
+        val name = "CarCore-$version-release.apk"
         val url = "$base/download/$tag/$name"
         return ReleaseInfo(tag, version, "", "$base/tag/$tag", url, size, "", hash)
     }

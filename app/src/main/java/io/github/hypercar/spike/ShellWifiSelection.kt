@@ -44,7 +44,7 @@ internal class ShellWifiSelection {
             val type = Class.forName("android.net.wifi.WifiManager\$NetworkRequestMatchCallback")
             fun savedNetworks(): List<WifiConfiguration> = try { wifi.configuredNetworks.orEmpty() }
             catch (denied: SecurityException) {
-                Log.w("HyperCar", "WIFI-SELECT: saved network permission denied; handoff unavailable")
+                Log.w("CarCore", "WIFI-SELECT: saved network permission denied; handoff unavailable")
                 throw denied
             }
             val gate = WifiRequestRegistration()
@@ -70,7 +70,7 @@ internal class ShellWifiSelection {
                     selectionType.getMethod("select", WifiConfiguration::class.java).invoke(selection, config)
                     selected = true
                     evidence.selected = true
-                    Log.i("HyperCar", "WIFI-SELECT: selected own local-only request uid=$uid cached_exact_ap=$cached frequency=${ap.frequency} protocol_frequency=$protocolFrequency")
+                    Log.i("CarCore", "WIFI-SELECT: selected own local-only request uid=$uid cached_exact_ap=$cached frequency=${ap.frequency} protocol_frequency=$protocolFrequency")
                 }
             }
             fun pollRecovery(since: Long, until: Long) {
@@ -79,9 +79,9 @@ internal class ShellWifiSelection {
                         if (lease?.token == token && !selected && android.os.SystemClock.elapsedRealtime() < until) {
                             try { choose(wifi.scanResults, cached = true, since = since) }
                             catch (_: SecurityException) {
-                                Log.w("HyperCar", "WIFI-SELECT: recovery scan permission denied")
+                                Log.w("CarCore", "WIFI-SELECT: recovery scan permission denied")
                             } catch (error: Exception) {
-                                Log.w("HyperCar", "WIFI-SELECT: recovery scan read failed ${error.javaClass.simpleName}")
+                                Log.w("CarCore", "WIFI-SELECT: recovery scan read failed ${error.javaClass.simpleName}")
                             }
                             if (!selected) pollRecovery(since, until)
                         }
@@ -117,11 +117,11 @@ internal class ShellWifiSelection {
                                     info.networkId == previous.id && CarWifiPolicy.visibleSsid(info.ssid) == previous.ssid
                                 },
                                 disconnect = { wifi.disconnect() },
-                                scan = { Log.i("HyperCar", "WIFI-SELECT: bounded other-WiFi handoff; scan_requested=${wifi.startScan()}") },
+                                scan = { Log.i("CarCore", "WIFI-SELECT: bounded other-WiFi handoff; scan_requested=${wifi.startScan()}") },
                             )
                             if (recovered) pollRecovery(since, since + 8_000)
                         } catch (error: Exception) {
-                            Log.w("HyperCar", "WIFI-SELECT: handoff recovery failed ${(error.cause ?: error).javaClass.simpleName}")
+                            Log.w("CarCore", "WIFI-SELECT: handoff recovery failed ${(error.cause ?: error).javaClass.simpleName}")
                         }
                     }
                 }, 2_000, TimeUnit.MILLISECONDS)
@@ -131,19 +131,19 @@ internal class ShellWifiSelection {
                     when (method.name) {
                         "hashCode" -> System.identityHashCode(proxy)
                         "equals" -> proxy === args?.getOrNull(0)
-                        "toString" -> "HyperCarWifiSelection"
+                        "toString" -> "CarCoreWifiSelection"
                         "onUserSelectionCallbackRegistration" -> {
                             gate.acknowledge()
                             selection = args?.getOrNull(0)
                             evidence.callbackReady = selection != null
-                            Log.i("HyperCar", "WIFI-SELECT: own selection callback ready; bounded recovery armed")
+                            Log.i("CarCore", "WIFI-SELECT: own selection callback ready; bounded recovery armed")
                             armRecovery()
                             // A fresh iAP2 MAC corroborated by a matching scan can be selected
                             // directly. No need to wait for a second scan that this ROM aborts.
                             if (bssid.isNotBlank()) {
                                 try { choose(wifi.scanResults, cached = true) }
                                 catch (_: SecurityException) {
-                                    Log.w("HyperCar", "WIFI-SELECT: cached scan permission denied; wait for owned onMatch callback")
+                                    Log.w("CarCore", "WIFI-SELECT: cached scan permission denied; wait for owned onMatch callback")
                                 }
                             }
                             null
@@ -154,24 +154,24 @@ internal class ShellWifiSelection {
                         }
                         "onAbort" -> {
                             if (gate.retryAfterEarlyAbort()) {
-                                Log.i("HyperCar", "WIFI-SELECT: factory not active yet; bounded registration retry")
+                                Log.i("CarCore", "WIFI-SELECT: factory not active yet; bounded registration retry")
                                 worker.schedule({ register() }, 150, TimeUnit.MILLISECONDS)
                             } else {
                                 evidence.result = "factory_abort"
-                                Log.i("HyperCar", "WIFI-SELECT: active request ended")
+                                Log.i("CarCore", "WIFI-SELECT: active request ended")
                                 stop(token)
                             }
                             null
                         }
                         "onUserSelectionConnectSuccess", "onUserSelectionConnectFailure" -> {
                             evidence.result = if (method.name == "onUserSelectionConnectSuccess") "connect_success" else "connect_failure"
-                            Log.i("HyperCar", "WIFI-SELECT: ${method.name}"); stop(token); null
+                            Log.i("CarCore", "WIFI-SELECT: ${method.name}"); stop(token); null
                         }
                         else -> null
                     }
                 } catch (e: Exception) {
                     evidence.result = "callback_error"
-                    Log.w("HyperCar", "WIFI-SELECT: callback failed ${(e.cause ?: e).javaClass.simpleName}")
+                    Log.w("CarCore", "WIFI-SELECT: callback failed ${(e.cause ?: e).javaClass.simpleName}")
                     stop(token); null
                 }
             }
@@ -188,7 +188,7 @@ internal class ShellWifiSelection {
                                     .invoke(wifi, worker, callback)
                                 registered = true
                             } catch (e: Exception) {
-                                Log.w("HyperCar", "WIFI-SELECT: registration failed ${(e.cause ?: e).javaClass.simpleName}")
+                                Log.w("CarCore", "WIFI-SELECT: registration failed ${(e.cause ?: e).javaClass.simpleName}")
                                 stop(token)
                             }
                         }

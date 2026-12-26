@@ -33,7 +33,7 @@
     <string name="status_enable_bt">Turn on Bluetooth</string>
     <string name="status_enable_wifi">Turn on Wi-Fi</string>
     <string name="status_enable_location">Turn on location services</string>
-    <string name="status_enable_shizuku">Install and start Shizuku, then grant access to HyperCar</string>
+    <string name="status_enable_shizuku">Install and start Shizuku, then grant access to CarCore</string>
     <string name="status_enable_carwith">Install and enable CarWith or Car+</string>
     <string name="status_vehicle_projection_entry_unavailable">The projection entry for this connection is unavailable</string>
     <string name="status_source">Choose a display source</string>
@@ -147,16 +147,16 @@
     <string name="status_wifi_service_timeout">Wi-Fi Direct service timed out. Try again.</string>
     <string name="status_no_network">No matching receiver network available</string>
     <string name="status_no_matching_network">No network matches this receiver</string>
-    <string name="status_car_hotspot_bind_vpn">Connected to the receiver hotspot, but repeated network binding failed. Your default VPN may be interfering. Try excluding HyperCar in the VPN app or pause the VPN and retry.</string>
-    <string name="status_car_hotspot_bind_refused">Connected to the receiver hotspot, but Android refused to bind HyperCar to this network</string>
-    <string name="status_car_hotspot_bind_exception">Android encountered an error while binding HyperCar to the receiver network</string>
+    <string name="status_car_hotspot_bind_vpn">Connected to the receiver hotspot, but repeated network binding failed. Your default VPN may be interfering. Try excluding CarCore in the VPN app or pause the VPN and retry.</string>
+    <string name="status_car_hotspot_bind_refused">Connected to the receiver hotspot, but Android refused to bind CarCore to this network</string>
+    <string name="status_car_hotspot_bind_exception">Android encountered an error while binding CarCore to the receiver network</string>
     <string name="status_car_hotspot_check_exception">Android encountered an error while checking the receiver network</string>
     <string name="status_car_hotspot_network_details">Android has not provided network information for the receiver hotspot yet</string>
     <string name="status_car_hotspot_not_wifi">Android returned a network that is not Wi-Fi</string>
     <string name="status_car_hotspot_ap_mismatch">The current Wi-Fi access point does not match the receiver hotspot for this attempt</string>
-    <string name="status_car_hotspot_unverified">HyperCar could not verify that this network belongs to the receiver for this attempt</string>
-    <string name="status_car_hotspot_ssid_hidden">Wi-Fi is connected, but the network name is hidden. To help HyperCar verify the receiver hotspot, allow precise location or start Shizuku and grant HyperCar access, then retry.</string>
-    <string name="status_car_hotspot_location_disabled">Wi-Fi is connected, but HyperCar could not verify the receiver hotspot. Turn on location services and allow precise location, or start Shizuku and grant HyperCar access, then retry.</string>
+    <string name="status_car_hotspot_unverified">CarCore could not verify that this network belongs to the receiver for this attempt</string>
+    <string name="status_car_hotspot_ssid_hidden">Wi-Fi is connected, but the network name is hidden. To help CarCore verify the receiver hotspot, allow precise location or start Shizuku and grant CarCore access, then retry.</string>
+    <string name="status_car_hotspot_location_disabled">Wi-Fi is connected, but CarCore could not verify the receiver hotspot. Turn on location services and allow precise location, or start Shizuku and grant CarCore access, then retry.</string>
     <string name="status_car_hotspot_no_usable_address">The receiver hotspot has no usable local IP address yet</string>
     <string name="status_car_hotspot_no_invitation_route">The receiver hotspot has no local route to the invitation address</string>
     <string name="status_waiting_for_invitation_after_wifi_failure">Waiting for a new receiver invitation · %1$s</string>
@@ -216,7 +216,7 @@
     <string name="status_p2p_connect_error">Cluster connection failed (system error %1$s)</string>
     <string name="status_yadea_port_error">Cannot connect to the cluster on TCP port 8888 (%1$s)</string>
     <string name="status_wifi_disabled">Wi-Fi is off (%1$s ms, onUnavailable=%2$s). Turn on Wi-Fi and try again.</string>
-    <string name="status_wifi_timeout_join">Joining receiver Wi-Fi timed out (%1$s ms, onUnavailable=%2$s). Check the hotspot, keep HyperCar open and accept the connection prompt, or connect in Wi-Fi settings and try again.</string>
+    <string name="status_wifi_timeout_join">Joining receiver Wi-Fi timed out (%1$s ms, onUnavailable=%2$s). Check the hotspot, keep CarCore open and accept the connection prompt, or connect in Wi-Fi settings and try again.</string>
     <string name="status_wifi_unavailable">The receiver Wi-Fi request did not complete (%1$s ms, onUnavailable=%2$s). The request may have been declined or the connection may have failed. Accept the connection prompt or connect in Wi-Fi settings.</string>
     <string name="status_wifi_no_receiver_handle">No receiver Wi-Fi network handle (%1$s ms, onUnavailable=%2$s). Check the hotspot connection and try again.</string>
     <string name="status_audio_lanes">Media: %1$s · Prompts: %2$s</string>

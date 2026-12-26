@@ -14,8 +14,8 @@
 | bmw_id6 | false | 定向兜底一次 | 等待入站；仅对已选中且已蓝牙配对、当前 SDP 声明 iAP2 的车机主动拨号。音频和屏幕就绪后激活会话 |
 | bmw_id9 | false | true | true | 支持 IPv6，主屏、HID、视频 TCP 在 RECORD 前就绪 |
 | generic | true | true | false | 优先通过 mDNS 找端点，找不到时尝试 7000 端口 |
-| wireless_carplay_box | false | true | true | [#340](https://github.com/fw867/hypercar/issues/340)、[#361](https://github.com/fw867/hypercar/issues/361)、[#367](https://github.com/fw867/hypercar/issues/367) 无线转接盒。先按约束仲裁主屏，再发一次归属声明。已获授权时先建立视频 TCP，再发 RECORD。未获授权时先启用控制和音频，待车机归还后建立视频连接，复用原 RECORD。视频 TCP 和 RECORD 均就绪后，仅通过控制通道初始化盒子声明的主屏 HID UUID 0、1、2。保留盒子初始主音频归属，收到有效音乐 PCM 后申请，失败时按播放状态有限重试。H.264 仅经 `VideoConfig`（`avcC`）传递 SPS/PPS，IDR 帧内不再前缀内联 SPS/PPS（保证首 NAL 为 `0x65`，兼容盒子固件首 NAL 检测触发显示切换与触摸上报），保留单调时间戳和实时音频。 |
-| motorcycle_generic | false | false | true | 沿用 BMW 连接流程，默认跳过 `disableBluetooth`。仅已核实的 M2PRO 在车机初始独占主屏且接管/借用均为 Never 时（[#388](https://github.com/fw867/hypercar/issues/388) 实验 A），不再预建 type 110；在初始主屏决策（`WAIT_OWNERSHIP`）后直接发起一次 `disableBluetooth`（仅等写出，不阻塞应答），待车机下发 `Untake` 后仅执行单次 `SCREEN_SETUP type=110`（零拆流重建）并写出配置与实时 IDR。其它初始授权顺序保留首帧后交接，每轮最多发送一次。CarWith 关闭 AirPlay 音频时优先保留手机蓝牙耳机原生播放，回放 PCM 前检查 AudioTrack 实际输出设备。 |
+| wireless_carplay_box | false | true | true | [#340](https://github.com/ten8668/carcore/issues/340)、[#361](https://github.com/ten8668/carcore/issues/361)、[#367](https://github.com/ten8668/carcore/issues/367) 无线转接盒。先按约束仲裁主屏，再发一次归属声明。已获授权时先建立视频 TCP，再发 RECORD。未获授权时先启用控制和音频，待车机归还后建立视频连接，复用原 RECORD。视频 TCP 和 RECORD 均就绪后，仅通过控制通道初始化盒子声明的主屏 HID UUID 0、1、2。保留盒子初始主音频归属，收到有效音乐 PCM 后申请，失败时按播放状态有限重试。H.264 仅经 `VideoConfig`（`avcC`）传递 SPS/PPS，IDR 帧内不再前缀内联 SPS/PPS（保证首 NAL 为 `0x65`，兼容盒子固件首 NAL 检测触发显示切换与触摸上报），保留单调时间戳和实时音频。 |
+| motorcycle_generic | false | false | true | 沿用 BMW 连接流程，默认跳过 `disableBluetooth`。仅已核实的 M2PRO 在车机初始独占主屏且接管/借用均为 Never 时（[#388](https://github.com/ten8668/carcore/issues/388) 实验 A），不再预建 type 110；在初始主屏决策（`WAIT_OWNERSHIP`）后直接发起一次 `disableBluetooth`（仅等写出，不阻塞应答），待车机下发 `Untake` 后仅执行单次 `SCREEN_SETUP type=110`（零拆流重建）并写出配置与实时 IDR。其它初始授权顺序保留首帧后交接，每轮最多发送一次。CarWith 关闭 AirPlay 音频时优先保留手机蓝牙耳机原生播放，回放 PCM 前检查 AudioTrack 实际输出设备。 |
 | winplay | false | true | false | 校验 deviceID，优先使用 mDNS 公告端口 |
 | audi_mib3 | true | true | false | mDNS 优先，兼容晚到的端点 |
 | volkswagen_mib | false | true | true | 在当前目标 Wi-Fi 广播，等待本轮 ctrl 邀请 |
@@ -23,7 +23,7 @@
 | citroen_visteon | false | false | true | 由 Crony 1.2 发起蓝牙连接。iAP2 v1 先完成 MFi 认证再识别 |
 | mercedes_mbux | false | true | true | 使用本轮 iAP2 端点，单次 RECORD 后协商屏幕与音频 |
 | lincoln_generic | false | false | true | 车机主动拨入，接收本轮热点和 AirPlay 端点 |
-| hyundai_ccnc | false | true | true | [#401](https://github.com/fw867/hypercar/issues/401) 现代 Mobis ccNC（IONIQ 5 N）实验档案。保留 HFP/A2DP、由手机主动发起 iAP2，并在会话 SETUP 前执行 MFi SAP（`/auth-setup`），启用屏幕资源生命周期，未声明端口时回退 7000。RECORD 后先报告主屏和主音频归车机，再接管主屏。收到有效媒体声音后才申请主音频并建流，自动模式优先使用车机声明的 type 102 AAC，保留手动 PCM 选择。 |
+| hyundai_ccnc | false | true | true | [#401](https://github.com/ten8668/carcore/issues/401) 现代 Mobis ccNC（IONIQ 5 N）实验档案。保留 HFP/A2DP、由手机主动发起 iAP2，并在会话 SETUP 前执行 MFi SAP（`/auth-setup`），启用屏幕资源生命周期，未声明端口时回退 7000。RECORD 后先报告主屏和主音频归车机，再接管主屏。收到有效媒体声音后才申请主音频并建流，自动模式优先使用车机声明的 type 102 AAC，保留手动 PCM 选择。 |
 | gm_cadillac | false | true | true | 以 2024 款 CT4（GM / Cinemo）为蓝本，手机主动连车机的 iAP2 服务。未声明控制端口时用 7000。#306 对照保留建链前的 HFP/A2DP，主屏首帧写出、Wi-Fi iAP2 就绪且近期 feedback 成功后，向已验证的凯迪拉克请求一次 `disableBluetooth`。 |
 
 MGU BMW/generic/Audi 启用0x4300、EA及0x4E0E；大众/奔驰启用0x4300、0x4E0E但不主动打开EA；WinPlay关闭三项。ID6 仅启用0x4300，不套用MGU的EA、传输标识及SAP引导；nbtAudioFirst只允许ID6启用，禁止与ID9/MBUX前置策略混用。全部回复电源更新，不因CarPlay窗口关闭就主动中止。音频配置保护只涉及HFP/A2DP，不能因此提前断掉RFCOMM控制链。
@@ -73,9 +73,9 @@ CarLetter 接收端的音频处理见[音频](AUDIO.md)。
 
 ## 雪铁龙
 
-「雪铁龙 Citroën Visteon」适用于 [#332 反馈的 Visteon Crony 1.2](https://github.com/fw867/hypercar/issues/332)。可搜索 `CITROEN_CAR` 或 `Crony 1.2`。先在 HyperCar 启动连接，再从车机的 Apple CarPlay 菜单选择手机。手机仅监听蓝牙入站，保留 HFP/A2DP。协商到 iAP2 Control v1 时，首配和重连都在验证证书与挑战签名、发送 `0xAA05` 后才发送 `0x1D00`。未声明 `0x4301` 时仍可通过 `0x5703` 获取热点凭据，等待本轮 AirPlay 激活。端口未声明时回退到 7000。
+「雪铁龙 Citroën Visteon」适用于 [#332 反馈的 Visteon Crony 1.2](https://github.com/ten8668/carcore/issues/332)。可搜索 `CITROEN_CAR` 或 `Crony 1.2`。先在 CarCore 启动连接，再从车机的 Apple CarPlay 菜单选择手机。手机仅监听蓝牙入站，保留 HFP/A2DP。协商到 iAP2 Control v1 时，首配和重连都在验证证书与挑战签名、发送 `0xAA05` 后才发送 `0x1D00`。未声明 `0x4301` 时仍可通过 `0x5703` 获取热点凭据，等待本轮 AirPlay 激活。端口未声明时回退到 7000。
 
-「雪铁龙 Citroën 通用」参考[凡尔赛 C5 X 的连接日志](https://github.com/fw867/hypercar/issues/122)。该样本的 Marelli CARLINE_1 车机通过 `0x5703` 提供热点凭据，随后发送控制邀请，并在 TCP 7000 上成功投屏。档案在同一轮连接中发送 CarPlay 可用性和传输标识，保留蓝牙配置文件。端口和音视频优先采用车机的有效声明，缺少控制端口时使用 7000。新档案标记为未实测，待验证冷启动能否一次连上，以及蓝牙通话后的媒体恢复。
+「雪铁龙 Citroën 通用」参考[凡尔赛 C5 X 的连接日志](https://github.com/ten8668/carcore/issues/122)。该样本的 Marelli CARLINE_1 车机通过 `0x5703` 提供热点凭据，随后发送控制邀请，并在 TCP 7000 上成功投屏。档案在同一轮连接中发送 CarPlay 可用性和传输标识，保留蓝牙配置文件。端口和音视频优先采用车机的有效声明，缺少控制端口时使用 7000。新档案标记为未实测，待验证冷启动能否一次连上，以及蓝牙通话后的媒体恢复。
 
 ## 奥迪
 
@@ -85,9 +85,9 @@ CarLetter 接收端的音频处理见[音频](AUDIO.md)。
 
 ## 林肯
 
-林肯通用以航海家延锋伟世通 SYNC4 为蓝本。参考 iPhone 抓包，蓝牙握手中收到顺序完整的 `0x1D01`、`0xAA06`、`0xAA01` 或 `0xAA03` 时，最多等待 100 ms 让下一条业务帧携带 ACK。对端协商的确认期限更短时按该期限补发裸 ACK。重复包和序号缺口仍立即确认，发出 `0xAA05` 后恢复普通 ACK。收到 `0x5703` 后发送含有线和无线两组的 `0x4300`。车机声明支持 `0x4E0E` 时，紧随其后报告蓝牙和有线标识，再等 `0x4301`。端口和 IP 采用本轮声明，端口缺失时尝试 7000。ACK 时序仍待实车对照。 [林肯航海家抓包与反馈](https://github.com/fw867/hypercar/issues/221)
+林肯通用以航海家延锋伟世通 SYNC4 为蓝本。参考 iPhone 抓包，蓝牙握手中收到顺序完整的 `0x1D01`、`0xAA06`、`0xAA01` 或 `0xAA03` 时，最多等待 100 ms 让下一条业务帧携带 ACK。对端协商的确认期限更短时按该期限补发裸 ACK。重复包和序号缺口仍立即确认，发出 `0xAA05` 后恢复普通 ACK。收到 `0x5703` 后发送含有线和无线两组的 `0x4300`。车机声明支持 `0x4E0E` 时，紧随其后报告蓝牙和有线标识，再等 `0x4301`。端口和 IP 采用本轮声明，端口缺失时尝试 7000。ACK 时序仍待实车对照。 [林肯航海家抓包与反馈](https://github.com/ten8668/carcore/issues/221)
 
-入网可复用系统已连的同名热点，或使用系统局域网请求取得的句柄。Shizuku 可补查系统隐藏的 SSID。没有 Shizuku 时，如果已授予精确位置且系统位置已开启，HyperCar 还会通过系统网络回调核对当前唯一 Wi-Fi 句柄与本轮蓝牙公布的 SSID。收到地址并确认本轮凭据仍有效后才绑定。 [Android 网络回调说明](https://developer.android.com/reference/android/net/ConnectivityManager.NetworkCallback#FLAG_INCLUDE_LOCATION_INFO)
+入网可复用系统已连的同名热点，或使用系统局域网请求取得的句柄。Shizuku 可补查系统隐藏的 SSID。没有 Shizuku 时，如果已授予精确位置且系统位置已开启，CarCore 还会通过系统网络回调核对当前唯一 Wi-Fi 句柄与本轮蓝牙公布的 SSID。收到地址并确认本轮凭据仍有效后才绑定。 [Android 网络回调说明](https://developer.android.com/reference/android/net/ConnectivityManager.NetworkCallback#FLAG_INCLUDE_LOCATION_INFO)
 
 林肯 Corsair（SYNC+ / 德赛西威，`lincoln_zephyr_inbound`）握手仍按 `generic`。它保留蓝牙、打开 `keepCallAudioProfile` 与 `dialOnCarBluetoothLink`：车机蓝牙连上时只断媒体音频，接打电话与方向盘按键走系统原生蓝牙（无需 Shizuku）；手机先等 8 秒让车机自己连入，仍不连入才敲一次门（每次连上最多 3 次），会话已在途时不再敲。2026-12-15 实车连续三轮点火后自动连入；12-18 复测确认车机只在开机时自己发起 CarPlay，其余时候需在车机上点一次 Apple CarPlay。车机在 0x1D01 与 mDNS 里自报型号 `Lincoln Zephyr`，实车是 Corsair，档案 id 沿用车机自报型号。加多宝苏曦适配。
 

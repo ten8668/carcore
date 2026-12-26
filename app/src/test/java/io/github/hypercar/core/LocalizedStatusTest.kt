@@ -57,12 +57,12 @@ class LocalizedStatusTest {
     @Test fun vpnHintSurvivesSessionFailureInBothLanguages() {
         val hint = io.github.hypercar.net.WifiBindRecovery.VPN_HINT
         assertEquals(hint, hint.localizedStatus(resources("values-b+zh+Hans")))
-        assertTrue("会话异常: $hint".localizedStatus(resources("values")).contains("excluding HyperCar"))
+        assertTrue("会话异常: $hint".localizedStatus(resources("values")).contains("excluding CarCore"))
     }
 
     @Test fun verifiedHotspotBindingRefusalIsDistinctFromJoinFailureInBothLanguages() {
-        val chinese = "已连接车机热点，但 Android 拒绝为 HyperCar 绑定此网络"
-        val english = "Connected to the receiver hotspot, but Android refused to bind HyperCar to this network"
+        val chinese = "已连接车机热点，但 Android 拒绝为 CarCore 绑定此网络"
+        val english = "Connected to the receiver hotspot, but Android refused to bind CarCore to this network"
         val message = CarWifiFailure.BIND_REFUSED.message
         assertEquals(chinese, message.localizedStatus(resources("values-b+zh+Hans")))
         assertEquals(english, message.localizedStatus(resources("values")))
@@ -82,7 +82,7 @@ class LocalizedStatusTest {
         assertEquals("Android 报告未能为车机热点分配 IP 地址", address.localizedStatus(chinese))
         assertEquals("The receiver hotspot has no usable local IP address yet",
             CarWifiFailure.NO_USABLE_ADDRESS.message.localizedStatus(english))
-        assertEquals("Android encountered an error while binding HyperCar to the receiver network",
+        assertEquals("Android encountered an error while binding CarCore to the receiver network",
             CarWifiFailure.BIND_EXCEPTION.message.localizedStatus(english))
         val withoutFrameworkReason = SpecifierJoinFailure.describe(1_500, 30_000, true, true)
         assertEquals(withoutFrameworkReason, SpecifierJoinFailure.describe(1_500, 30_000, true, true, "unknown"))

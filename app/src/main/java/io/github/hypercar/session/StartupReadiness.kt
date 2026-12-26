@@ -21,7 +21,7 @@ data class StartupReadiness(
         if (!wifiEnabled) add("开启手机 Wi-Fi")
         if (!locationEnabled) add("开启系统定位服务")
         when (source) {
-            "car_ui" -> if (!shizukuReady) add("安装、启动 Shizuku 并授权 HyperCar")
+            "car_ui" -> if (!shizukuReady) add("安装、启动 Shizuku 并授权 CarCore")
             "carwith" -> if (carWithSourceProvider == null) add("安装并启用系统 CarWith 或 Car+")
             // User starts the phone's own WLAN connection screen; no Xiaomi dependency.
             "system_carlife" -> Unit

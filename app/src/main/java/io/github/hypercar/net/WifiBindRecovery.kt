@@ -11,7 +11,7 @@ internal object WifiBindRecovery {
     enum class State { READY, PENDING, GONE, REJECTED }
     enum class Result { BOUND, KEEP, EXPIRED, REPEATED_REFUSAL }
 
-    const val VPN_HINT = "已连接车机热点，但多次绑定失败。当前默认网络为 VPN，可能影响连接。请尝试在 VPN 分应用设置中排除 HyperCar，或暂停 VPN 后重试。"
+    const val VPN_HINT = "已连接车机热点，但多次绑定失败。当前默认网络为 VPN，可能影响连接。请尝试在 VPN 分应用设置中排除 CarCore，或暂停 VPN 后重试。"
 
     // Only the caller's default network matters. An installed or unrelated VPN is not evidence.
     fun defaultVpn(cm: ConnectivityManager): Long? = try {

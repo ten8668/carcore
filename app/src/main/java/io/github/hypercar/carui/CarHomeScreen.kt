@@ -306,7 +306,7 @@ private fun CarHomeContent(
         val error = active.error.filterNotNull().first()
         if (ownsMusicCard()) {
             musicInfoForced = true
-            io.github.hypercar.session.HyperCarRepo.log("VIDEO-CARD: fallback to info app=${autoApp?.packageName} error=$error")
+            io.github.hypercar.session.CarCoreRepo.log("VIDEO-CARD: fallback to info app=${autoApp?.packageName} error=$error")
         }
     }
     fun dismissAutoCard() {
@@ -401,7 +401,7 @@ private fun CarHomeContent(
     }
     LaunchedEffect(limits) {
         if (limits.blockMapApp) MapController.cancelMapGesture()
-        io.github.hypercar.session.HyperCarRepo.log("CARUI: limitedUI applied enabled=${limits.enabled} elements=${limits.elements}")
+        io.github.hypercar.session.CarCoreRepo.log("CARUI: limitedUI applied enabled=${limits.enabled} elements=${limits.elements}")
     }
     LaunchedEffect(limits, presentedSelection, videoAudio) {
         if (!ownsMusicCard() || CarReceiverUi.state.value.limits != limits || CarUiSettings.videoAudio != videoAudio)
@@ -425,7 +425,7 @@ private fun CarHomeContent(
         }
         selectProjection(null)
         musicPicker = request.value == CarUiDestination.MUSIC
-        io.github.hypercar.session.HyperCarRepo.log("CARUI: receiver destination=${request.value}")
+        io.github.hypercar.session.CarCoreRepo.log("CARUI: receiver destination=${request.value}")
     }
     LaunchedEffect(receiver.focus, receiver.route, host) {
         val request = receiver.focus ?: return@LaunchedEffect
@@ -438,7 +438,7 @@ private fun CarHomeContent(
             inputMode.requestInputMode(InputMode.Keyboard)
             owner.transferFocus(host, request.value)
         }
-        io.github.hypercar.session.HyperCarRepo.log("CARUI: focus heading=${request.value.direction} applied=$applied")
+        io.github.hypercar.session.CarCoreRepo.log("CARUI: focus heading=${request.value.direction} applied=$applied")
     }
     val dark = CarDark
     val edgeFocus = if (receiver.phoneFocus == true && receiver.allowsFocusTransfer) Modifier.focusProperties {
@@ -997,7 +997,7 @@ private fun MapCard(modifier: Modifier, limited: Boolean, interactive: Boolean =
                     while (true) {
                         value = when {
                             provider == MapProvider.AMAP_AUTO -> io.github.hypercar.navigation.AmapAutoNavigation.snapshot()
-                            io.github.hypercar.session.HyperCarRepo.mapNavigationAllowed ->
+                            io.github.hypercar.session.CarCoreRepo.mapNavigationAllowed ->
                                 AmapLinkNavigation.snapshot() ?: AmapNavigation.snapshot()
                             else -> null
                         }
@@ -1679,7 +1679,7 @@ private fun AppsPage(
                 AppTile(icon = Icons.Rounded.ExitToApp, color = Color(0xFF64748B),
                     label = carString(R.string.car_return_to_car)) {
                     val queued = io.github.hypercar.core.RustCoreBridge.nativeRequestHostUi()
-                    io.github.hypercar.session.HyperCarRepo.log("CARUI: 返回车机请求 queued=$queued")
+                    io.github.hypercar.session.CarCoreRepo.log("CARUI: 返回车机请求 queued=$queued")
                     if (!queued) android.widget.Toast.makeText(context, context.applicationContext.getString(R.string.car_not_connected), android.widget.Toast.LENGTH_SHORT).show()
                 }
             }

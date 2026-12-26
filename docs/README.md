@@ -22,7 +22,7 @@
 | [iPhone HCI](IPHONE-HCI-CAPTURE.md) | 新车型第一次上车与二次上车的蓝牙抓取 |
 | [BMW MGU22 / ID8.5 固件分析](BMW-FIRMWARE-ANALYSIS.md) | 配对记录、回连条件、iAP2、通话、音乐卡和 HUD |
 | [宝马盒子证据](BMW-BOX-CARPLAY-FLOW.md) | 固定样本、时序及结论边界 |
-| [CarPlay 接收端流程对照](CARPLAY-REFERENCE-FLOW.md) | R14G17、iAP2 样例与 HyperCar 的发现、邀请、会话和重入 |
+| [CarPlay 接收端流程对照](CARPLAY-REFERENCE-FLOW.md) | R14G17、iAP2 样例与 CarCore 的发现、邀请、会话和重入 |
 | [参考实现](REFERENCE-REVIEW.md) | 源码版本、可借鉴机制与角色区别 |
 | [验证](VALIDATION.md) | 实测、单测与尚未完成的闭环 |
 | [审计基线](AUDIT.md) | 已知边界与重点回归路径 |

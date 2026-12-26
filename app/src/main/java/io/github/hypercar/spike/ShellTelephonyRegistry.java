@@ -127,7 +127,7 @@ final class ShellTelephonyRegistry {
             } catch (Exception | LinkageError failure) {
                 String reason = failure.getClass().getSimpleName();
                 unreadable.accept(reason);
-                Log.w("HyperCar", "CALL-AUDIO: precise state unreadable " + reason);
+                Log.w("CarCore", "CALL-AUDIO: precise state unreadable " + reason);
             }
             state.onState(ringing, foreground, background);
         });

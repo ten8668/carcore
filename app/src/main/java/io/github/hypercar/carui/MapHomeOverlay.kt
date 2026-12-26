@@ -14,7 +14,7 @@ import android.view.Surface
 import io.github.hypercar.R
 import io.github.hypercar.core.CodecSurfaceBridge
 import io.github.hypercar.core.MapProjectionStatistics
-import io.github.hypercar.session.HyperCarRepo
+import io.github.hypercar.session.CarCoreRepo
 import io.github.hypercar.spike.SpikeCaster
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -114,7 +114,7 @@ internal class MapHomeOverlay(
         val submit = sample.encoderSubmitUs
         // A partial final window preserves counts, but its rate can be dominated by the cutoff.
         fun fps(frames: Long) = if (sample.elapsedNs >= MapProjectionStatistics.WINDOW_NS) sample.fps(frames).toString() else "na"
-        HyperCarRepo.log("CARUI-MAP-PERF: provider=${provider.id} canvas=${width}x$height " +
+        CarCoreRepo.log("CARUI-MAP-PERF: provider=${provider.id} canvas=${width}x$height " +
             "engine=${run.engineToken} runStartMonoNs=${run.startedAtNs} " +
             "windowStartMonoMs=${sample.startedAtNs / 1_000_000} final=$final " +
             "sourceCallbackFps=${fps(sample.sourceFrames)} compositeFps=${fps(sample.compositeFrames)} " +

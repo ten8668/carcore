@@ -16,9 +16,9 @@ type100 表示取消，type200 表示到达。type7 导航模式快照和同批 
 
 持续通知源复用 MusicNotificationListener 的「通知使用权」，仅处理默认地图为高德时的高德导航通知。解析明确的转向、距离、到达和重规划，忽略仅写「正在导航」的通知。在高德 17.02.0.2010 的一次真实导航中，通知没有提供转向、距离或道路字段。移除通知或 90 秒未收到有效更新时清理通知源，Link 的转向有效期为 15 秒。地图卡可显示自绘来源数据，无需车机订阅。
 
-高德车联 UI 还通过 UCarMapConnector 发出 IUCarMapService.showNavInfo，服务发现检查系统或合作方签名。HyperCar 直接以自己的应用身份绑定 AmapLinkService。该服务按自身策略决定是否接受无 API Key 的兼容客户端。绑定、授权和订阅按代次隔离并限时重试。
+高德车联 UI 还通过 UCarMapConnector 发出 IUCarMapService.showNavInfo，服务发现检查系统或合作方签名。CarCore 直接以自己的应用身份绑定 AmapLinkService。该服务按自身策略决定是否接受无 API Key 的兼容客户端。绑定、授权和订阅按代次隔离并限时重试。
 
-实测 Xiaomi M154FF（Android 17 / HyperOS 4，高德 17.02.0.2010）注册后持续收到 bizType=113，记录达到 1024 次并持续解封装，约每秒三次。另一次绑定失败时，MIUI WakePathChecker 记录了关联启动拒绝。服务能否绑定取决于 ROM 的关联启动设置和高德进程状态。当前代码使用 HyperCar 的 ServiceConnection，系统拒绝时等待地图正常启动或允许关联启动。
+实测 Xiaomi M154FF（Android 17 / HyperOS 4，高德 17.02.0.2010）注册后持续收到 bizType=113，记录达到 1024 次并持续解封装，约每秒三次。另一次绑定失败时，MIUI WakePathChecker 记录了关联启动拒绝。服务能否绑定取决于 ROM 的关联启动设置和高德进程状态。当前代码使用 CarCore 的 ServiceConnection，系统拒绝时等待地图正常启动或允许关联启动。
 
 ### HUD 红绿灯倒计时
 
@@ -54,7 +54,7 @@ DiPlay 通过 iAP2 组件 42 订阅导航，可从 `0x5202` 和 `0x5201` 解析�
 
 DiPlay 在认证后的 `/info` 中声明自己的 type 111 副屏 UUID。若该屏的 `initialURL` 已选择 `maps:/car/instrumentcluster` 或 `maps:/car/instrumentcluster/map`，自绘、CarWith 或 Car+ 的高德画面就绪后即可建流，无需等到发起导航。其他页面按车机对该 UUID 的 `showUI` 或 `stopUI` 处理。
 
-在画面来源下选择「仪表地图」。CarWith / Car+ 沿用原来的默认开启行为，系统 CarLife+ 单独保存选择，默认关闭。连接前需启动 Shizuku 并授权 HyperCar，授权暂时失效时显示关闭，保留已保存的选择。连接期间不能修改。关闭仅停止副屏地图协商和取图，主屏、结构化导航和 HUD 独立工作。
+在画面来源下选择「仪表地图」。CarWith / Car+ 沿用原来的默认开启行为，系统 CarLife+ 单独保存选择，默认关闭。连接前需启动 Shizuku 并授权 CarCore，授权暂时失效时显示关闭，保留已保存的选择。连接期间不能修改。关闭仅停止副屏地图协商和取图，主屏、结构化导航和 HUD 独立工作。
 
 系统 CarLife+ 只在能唯一确定已知引擎包、核实虚拟屏归属和独立 UID，并在该引擎的所有候选屏中找到唯一可见且属于该用户的高德 `UcarMapActivity` 窗口时取图。取图前后都核对屏幕和窗口，缓存焦点不能单独证明地图可见。窗口标识变化后，即使复用原虚拟屏也会重新取样。内嵌百度地图、主屏镜像等没有独立高德窗口的情况不取图。仪表地图在协商、采样和写入前直接向 Shizuku 服务核对授权，状态轮询只读本地授权记录。检测到授权失效、重新申请权限或服务变更后，恢复时需重新绑定地图源。旧窗口的采样和清理结果只适用于原绑定。日志 `CARWITH-MAP` 的 `eligibility` 可区分开关关闭、Shizuku 未就绪、引擎无法唯一识别和满足协商前提。实际显示还需要车机授权副屏并选择地图。
 

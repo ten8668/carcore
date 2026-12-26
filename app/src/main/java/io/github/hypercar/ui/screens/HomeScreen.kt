@@ -55,7 +55,7 @@ import io.github.hypercar.settings.VideoCodecPolicy
 import io.github.hypercar.settings.VideoEncodingPlan
 import io.github.hypercar.settings.VideoReceiverTarget
 import io.github.hypercar.session.CarWithSourceProvider
-import io.github.hypercar.session.HyperCarRepo
+import io.github.hypercar.session.CarCoreRepo
 import io.github.hypercar.session.PairingEvidence
 import io.github.hypercar.session.StartupReadiness
 import io.github.hypercar.ui.components.GlassPanel
@@ -292,7 +292,7 @@ private fun ReceiverPairingRecoveryCard(snapshot: SessionSnapshot, onStop: () ->
             resetting = true
             scope.launch {
                 try {
-                    val result = HyperCarRepo.resetPairingFromFailure(recovery)
+                    val result = CarCoreRepo.resetPairingFromFailure(recovery)
                     android.widget.Toast.makeText(context, result.localizedStatus(context), android.widget.Toast.LENGTH_LONG).show()
                 } finally { resetting = false }
             }
@@ -483,7 +483,7 @@ private fun FirstConnectSteps(startup: StartupReadiness, pairingHint: String?, s
                 runCatching {
                     context.startActivity(android.content.Intent(
                         android.content.Intent.ACTION_VIEW,
-                        android.net.Uri.parse("https://github.com/fw867/hypercar/blob/main/docs/HEADUNIT-PROFILES.md"),
+                        android.net.Uri.parse("https://github.com/ten8668/carcore/blob/main/docs/HEADUNIT-PROFILES.md"),
                     ))
                 }
             },

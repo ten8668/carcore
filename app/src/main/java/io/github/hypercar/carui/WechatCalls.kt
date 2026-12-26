@@ -11,7 +11,7 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.TextView
 import io.github.hypercar.iap2.Iap2CallState
-import io.github.hypercar.session.HyperCarRepo
+import io.github.hypercar.session.CarCoreRepo
 import io.github.hypercar.session.WechatCallOffers
 import io.github.hypercar.shizuku.ShizukuTools
 import io.github.hypercar.spike.IWechatClickGuard
@@ -209,12 +209,12 @@ internal object WechatCalls {
         if (visible.value == call) return
         epoch = Any()
         visible.value = call
-        HyperCarRepo.log("CARUI-CALL: wechat=${call?.state ?: "none"} actions=${call?.actions.orEmpty()} named=${call?.wechatCaller != null}")
+        CarCoreRepo.log("CARUI-CALL: wechat=${call?.state ?: "none"} actions=${call?.actions.orEmpty()} named=${call?.wechatCaller != null}")
     }
 
     private val windowScope = CoroutineScope(Dispatchers.IO + kotlinx.coroutines.SupervisorJob())
 
-    private fun available(context: Context): Boolean = HyperCarRepo.selfCallsEnabled() &&
+    private fun available(context: Context): Boolean = CarCoreRepo.selfCallsEnabled() &&
         CarCellularCall.readPhoneState(context) == android.telephony.TelephonyManager.CALL_STATE_IDLE &&
         context.getSystemService(AudioManager::class.java)?.mode in listOf(AudioManager.MODE_NORMAL, AudioManager.MODE_RINGTONE) &&
         ShizukuTools.isReady && SpikeShell.isConnected()
@@ -239,7 +239,7 @@ internal object WechatCalls {
                 notice.value === invitation && available(context) &&
                     SpikeShell.clickWechatVoiceButton(caller, action == CarCallAction.ANSWER, guard)
             }
-            HyperCarRepo.log("CARUI-CALL: WeChat window action=$action dispatched=$ok")
+            CarCoreRepo.log("CARUI-CALL: WeChat window action=$action dispatched=$ok")
         }
     }
 

@@ -38,7 +38,7 @@ internal fun iap2ContactNumberKey(number: String?): String? =
 
 internal fun iap2AddressBookId(lookupKey: String?): String? = lookupKey?.takeIf(String::isNotBlank)?.let {
     // The ContactsProvider lookup key may contain account information.
-    val digest = MessageDigest.getInstance("SHA-256").digest("HyperCar contact\u0000$it".encodeToByteArray())
+    val digest = MessageDigest.getInstance("SHA-256").digest("CarCore contact\u0000$it".encodeToByteArray())
     Base64.getUrlEncoder().withoutPadding().encodeToString(digest)
 }
 

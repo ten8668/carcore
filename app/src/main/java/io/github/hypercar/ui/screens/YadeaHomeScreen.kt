@@ -44,7 +44,7 @@ import io.github.hypercar.headunit.ElectricVehicleProfile
 import io.github.hypercar.core.LinkState
 import io.github.hypercar.net.SpecifierPermissions
 import io.github.hypercar.perm.AppPermissions
-import io.github.hypercar.session.HyperCarRepo
+import io.github.hypercar.session.CarCoreRepo
 import io.github.hypercar.session.StartupReadiness
 import io.github.hypercar.settings.SettingsRevision
 import io.github.hypercar.settings.SettingsStore
@@ -277,7 +277,7 @@ private fun P2pScanDialog(
         scanning = true
         scanJob = scope.launch {
             try {
-                if (!HyperCarRepo.registerYadeaScanner(scanner)) return@launch
+                if (!CarCoreRepo.registerYadeaScanner(scanner)) return@launch
                 scanner.discover { peers = it }
             } catch (cancelled: CancellationException) {
                 throw cancelled

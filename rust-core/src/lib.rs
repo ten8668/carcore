@@ -1,4 +1,4 @@
-//! HyperCar 核心层 —— JNI 入口、Tokio 运行时、引擎生命周期。
+//! CarCore 核心层 —— JNI 入口、Tokio 运行时、引擎生命周期。
 //!
 //! 与「参考文档」的架构差异（docs/NEGOTIATION-GAPS.md）：
 //!  参考文档里 AirPlay 协商留在 Kotlin，Rust 只接「已连通 FD + 已派生密钥」；
@@ -947,14 +947,14 @@ pub extern "system" fn Java_io_github_hypercar_core_RustCoreBridge_nativeInitLog
     async_logger::init();
     media_log::init();
     // 崩溃取证：默认 panic hook 写 stderr，Android 应用进程的 stderr 基本看不到。
-    // 换成打到 logcat（tag HyperCar-Core）后，App 侧用 Shizuku 跑 `logcat -s HyperCar-Core`
+    // 换成打到 logcat（tag CarCore-Core）后，App 侧用 Shizuku 跑 `logcat -s CarCore-Core`
     // 就能把「哪一行 panic 的」抓进导出日志（现场 2026-10-23 20:30 崩得无声无息）。
     // 这里只用 liblog，不碰 JNI——panic 钩子里调 JNI 有死锁风险。
     // 进程马上要没了，不能等队列：直接同步写一行。
     std::panic::set_hook(Box::new(|info| {
         async_logger::write_now(log::Level::Error, &format!("PANIC: {info}"));
     }));
-    log::info!("HyperCar Rust 核心层已初始化（协商下沉版）");
+    log::info!("CarCore Rust 核心层已初始化（协商下沉版）");
 }
 
 #[no_mangle]

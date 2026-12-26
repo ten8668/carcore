@@ -13,11 +13,11 @@ import android.os.PowerManager
 import io.github.hypercar.session.AsyncLogcat as Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
-import io.github.hypercar.HyperCarApp
+import io.github.hypercar.CarCoreApp
 import io.github.hypercar.R
 import io.github.hypercar.bluetooth.ReconnectDiscoverability
 import io.github.hypercar.session.AutomaticConnectionPolicy.Standby
-import io.github.hypercar.session.HyperCarRepo
+import io.github.hypercar.session.CarCoreRepo
 import io.github.hypercar.session.ProjectionTargetEpoch
 import io.github.hypercar.settings.ProjectionTarget
 import io.github.hypercar.settings.SettingsStore
@@ -42,7 +42,7 @@ import kotlinx.coroutines.withContext
  * ACTION_START 用于 ACL 唤醒，ACTION_LISTEN 只更新待机通知，ACTION_SESSION 保活当前会话。
  * 停止不回灌 ACL 事件，避免服务和会话层相互触发。
  */
-class HyperCarService : Service() {
+class CarCoreService : Service() {
     private var wakeLock: PowerManager.WakeLock? = null
     private var wifiLock: WifiManager.WifiLock? = null
     private var listeningOnly = false
@@ -58,7 +58,7 @@ class HyperCarService : Service() {
         if (projectionWatcher != null) return
         projectionWatcher = serviceScope.launch {
             var keeper: Job? = null
-            combine(projectionAllowed, HyperCarRepo.projectionOwner) { allowed, owner -> owner.takeIf { allowed } }
+            combine(projectionAllowed, CarCoreRepo.projectionOwner) { allowed, owner -> owner.takeIf { allowed } }
                 .distinctUntilChanged().collect { owner ->
                 val generation = owner?.let { Any() }
                 keeperGeneration = generation
@@ -97,12 +97,12 @@ class HyperCarService : Service() {
         val device = intent?.takeIf { it.action == ACTION_START }?.let(::deviceOf)
         val serviceStart = intent?.serviceStart(device)
         if (serviceStart?.source is ProjectionTargetEpoch.Wake.Companion) {
-            return HyperCarRepo.withCurrentCompanionServiceStart(serviceStart) {
+            return CarCoreRepo.withCurrentCompanionServiceStart(serviceStart) {
                 startCurrentCommand(intent, startId, automatic, device, serviceStart)
             } ?: ignoreServiceStart(startId)
         }
-        if (intent != null && (!HyperCarRepo.isCarPlayServiceStartCurrent(serviceStart, automatic) ||
-            !automatic && !HyperCarRepo.isCarPlayServiceSessionCurrent(intent.getLongExtra(EXTRA_SERVICE_SESSION, -1)))) {
+        if (intent != null && (!CarCoreRepo.isCarPlayServiceStartCurrent(serviceStart, automatic) ||
+            !automatic && !CarCoreRepo.isCarPlayServiceSessionCurrent(intent.getLongExtra(EXTRA_SERVICE_SESSION, -1)))) {
             return ignoreServiceStart(startId)
         }
         return startCurrentCommand(intent, startId, automatic, device, serviceStart)
@@ -114,7 +114,7 @@ class HyperCarService : Service() {
         if (intent?.action == ACTION_STANDBY) {
             val shown = Standby.entries.firstOrNull { it.name == intent.getStringExtra(EXTRA_STANDBY) }
             if (serviceStart != null && shown != null && listeningOnly && isRunning)
-                HyperCarRepo.standbyNotificationAction(applicationContext, serviceStart, shown)
+                CarCoreRepo.standbyNotificationAction(applicationContext, serviceStart, shown)
             return ignoreServiceStart(startId)
         }
         if (intent?.action == ACTION_COMPANION && !CompanionWakePolicy.accepts(
@@ -122,15 +122,15 @@ class HyperCarService : Service() {
             )) {
             return ignoreServiceStart(startId)
         }
-        val paused = autoEnabled && io.github.hypercar.session.HyperCarRepo.automaticPauseRemaining > 0
+        val paused = autoEnabled && io.github.hypercar.session.CarCoreRepo.automaticPauseRemaining > 0
         val suspended = autoEnabled && automatic && SettingsStore.standbyPaused
         val requestedIdentity = intent?.action == ACTION_IDENTITY || (intent == null && paused)
-        if (automatic && io.github.hypercar.session.HyperCarRepo.hasCurrentSession &&
+        if (automatic && io.github.hypercar.session.CarCoreRepo.hasCurrentSession &&
             (requestedIdentity || intent == null || intent.action == ACTION_LISTEN)) {
             return if (isRunning) START_STICKY else ignoreServiceStart(startId)
         }
         if (suspended && intent?.action != ACTION_STOP) {
-            if (HyperCarRepo.hasCurrentSession) return ignoreServiceStart(startId)
+            if (CarCoreRepo.hasCurrentSession) return ignoreServiceStart(startId)
             // Keep the notification only. Do not forward ACL wakes, acquire locks or keep SDP.
             projectionAllowed.value = false
             listeningOnly = true
@@ -141,12 +141,12 @@ class HyperCarService : Service() {
             return START_STICKY
         }
         if (automatic && paused) {
-            if (io.github.hypercar.session.HyperCarRepo.hasCurrentSession) {
+            if (io.github.hypercar.session.CarCoreRepo.hasCurrentSession) {
                 stopUnusedStart(startId)
                 return START_NOT_STICKY
             }
             if (!requestedIdentity) {
-                io.github.hypercar.session.HyperCarRepo.startAutomaticListening(this)
+                io.github.hypercar.session.CarCoreRepo.startAutomaticListening(this)
                 leaveForeground()
                 releaseLocks()
                 isRunning = false
@@ -155,18 +155,18 @@ class HyperCarService : Service() {
             }
         }
         identityOnly = requestedIdentity && paused
-        if (automatic && autoEnabled && !identityOnly && !io.github.hypercar.session.HyperCarRepo.hasCurrentSession) {
+        if (automatic && autoEnabled && !identityOnly && !io.github.hypercar.session.CarCoreRepo.hasCurrentSession) {
             val readiness = io.github.hypercar.session.StartupRequirements.read(this)
             val pendingWake = readiness.waitingOnlyForShizuku && serviceStart?.source != null
-            val keepListener = readiness.waitingForStandbyGrant && HyperCarRepo.hasStandbyListener &&
+            val keepListener = readiness.waitingForStandbyGrant && CarCoreRepo.hasStandbyListener &&
                 (intent == null || intent.action == ACTION_LISTEN)
             if (!pendingWake && !keepListener && readiness.automaticStandbyIssues.isNotEmpty()) {
                 // A sticky restart may restore standby, but it has no original request to authorize a preference write.
-                if (serviceStart != null && !HyperCarRepo.isCarPlayServiceStartCurrent(serviceStart, automatic)) {
+                if (serviceStart != null && !CarCoreRepo.isCarPlayServiceStartCurrent(serviceStart, automatic)) {
                     return ignoreServiceStart(startId)
                 }
                 if (readiness.bluetoothEnabled && !readiness.waitingForStandbyGrant && serviceStart != null) {
-                    HyperCarRepo.disableAutoConnectAfterServiceCheck(this, serviceStart)
+                    CarCoreRepo.disableAutoConnectAfterServiceCheck(this, serviceStart)
                 }
                 leaveForeground()
                 releaseLocks()
@@ -176,7 +176,7 @@ class HyperCarService : Service() {
             }
         }
         if (intent?.action == ACTION_STOP ||
-            (automatic && !autoEnabled && !io.github.hypercar.session.HyperCarRepo.hasCurrentSession)) {
+            (automatic && !autoEnabled && !io.github.hypercar.session.CarCoreRepo.hasCurrentSession)) {
             isRunning = false
             leaveForeground()
             releaseLocks()
@@ -201,10 +201,10 @@ class HyperCarService : Service() {
             }
                 .onFailure { Log.e(TAG, "触发会话失败", it) }
         } else if (serviceStart?.source is ProjectionTargetEpoch.Wake.Companion) {
-            HyperCarRepo.connectFromCompanion(applicationContext, serviceStart, serviceStart.source.address)
+            CarCoreRepo.connectFromCompanion(applicationContext, serviceStart, serviceStart.source.address)
         } else if (autoEnabled && (intent == null || (requestedIdentity && !paused))) {
             // 系统回收后只恢复自动待机，不能凭空重建一轮手动会话。
-            io.github.hypercar.session.HyperCarRepo.startAutomaticListening(applicationContext)
+            io.github.hypercar.session.CarCoreRepo.startAutomaticListening(applicationContext)
         }
         return if (autoEnabled) START_STICKY else START_NOT_STICKY
     }
@@ -267,12 +267,12 @@ class HyperCarService : Service() {
     private fun hasPlaybackForeground() = foregroundTypes and ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK != 0
 
     private fun projectionCurrent(owner: Long, generation: Any) = keeperGeneration === generation &&
-        projectionAllowed.value && HyperCarRepo.projectionOwner.value == owner
+        projectionAllowed.value && CarCoreRepo.projectionOwner.value == owner
 
     private suspend fun holdProjectionPlayback(owner: Long, generation: Any) = withContext(Dispatchers.IO) {
         if (!projectionCurrent(owner, generation)) return@withContext
         val track = runCatching { ProjectionPlayback.start { projectionCurrent(owner, generation) } }.getOrElse {
-            HyperCarRepo.log("KEEPER: 静音音轨启动失败 ${it.javaClass.simpleName}: ${it.message}")
+            CarCoreRepo.log("KEEPER: 静音音轨启动失败 ${it.javaClass.simpleName}: ${it.message}")
             return@withContext
         } ?: return@withContext
         try {
@@ -284,10 +284,10 @@ class HyperCarService : Service() {
                 }
             }
             if (promoted) {
-                HyperCarRepo.log("KEEPER: 投屏静音音轨已开始")
+                CarCoreRepo.log("KEEPER: 投屏静音音轨已开始")
                 awaitCancellation()
             } else {
-                HyperCarRepo.log("KEEPER: 投屏静音音轨未获前台播放类型")
+                CarCoreRepo.log("KEEPER: 投屏静音音轨未获前台播放类型")
             }
         } finally {
             ProjectionPlayback.releaseAfterForeground(
@@ -298,8 +298,8 @@ class HyperCarService : Service() {
                 },
                 releaseTrack = {
                     runCatching { track.release() }
-                        .onSuccess { HyperCarRepo.log("KEEPER: 投屏静音音轨已释放") }
-                        .onFailure { HyperCarRepo.log("KEEPER: 投屏静音音轨释放失败 ${it.javaClass.simpleName}") }
+                        .onSuccess { CarCoreRepo.log("KEEPER: 投屏静音音轨已释放") }
+                        .onFailure { CarCoreRepo.log("KEEPER: 投屏静音音轨释放失败 ${it.javaClass.simpleName}") }
                 },
             )
         }
@@ -308,10 +308,10 @@ class HyperCarService : Service() {
     private suspend fun watchHeartbeat(owner: Long, generation: Any, scheduler: String) = ProjectionHeartbeat.monitor { gap ->
         serviceScope.launch(Dispatchers.IO) {
             if (!projectionCurrent(owner, generation)) return@launch
-            val state = if (HyperCarRepo.logRecording)
-                io.github.hypercar.session.AudioScheduling.backgroundState(this@HyperCarService) else ""
+            val state = if (CarCoreRepo.logRecording)
+                io.github.hypercar.session.AudioScheduling.backgroundState(this@CarCoreService) else ""
             if (projectionCurrent(owner, generation))
-                HyperCarRepo.log("FREEZE: engine=$owner scheduler=$scheduler elapsed_gap_ms=${gap.elapsedMs} uptime_gap_ms=${gap.uptimeMs} suspend_ms=${gap.suspendMs} $state")
+                CarCoreRepo.log("FREEZE: engine=$owner scheduler=$scheduler elapsed_gap_ms=${gap.elapsedMs} uptime_gap_ms=${gap.uptimeMs} suspend_ms=${gap.suspendMs} $state")
         }
     }
 
@@ -319,12 +319,12 @@ class HyperCarService : Service() {
     private fun acquireLocks() {
         if (wakeLock?.isHeld == true && wifiLock?.isHeld == true) return
         val power = getSystemService(Context.POWER_SERVICE) as PowerManager
-        wakeLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "HyperCar:session").apply {
+        wakeLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "CarCore:session").apply {
             setReferenceCounted(false)
             acquire()
         }
         val wifi = applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
-        wifiLock = wifi.createWifiLock(WifiManager.WIFI_MODE_FULL_LOW_LATENCY, "HyperCar:wifi").apply {
+        wifiLock = wifi.createWifiLock(WifiManager.WIFI_MODE_FULL_LOW_LATENCY, "CarCore:wifi").apply {
             setReferenceCounted(false)
             acquire()
         }
@@ -338,7 +338,7 @@ class HyperCarService : Service() {
         wifiLock = null
     }
 
-    /** 渠道已在 HyperCarApp 创建（CHANNEL_LINK + R.string.notification_channel_link）。 */
+    /** 渠道已在 CarCoreApp 创建（CHANNEL_LINK + R.string.notification_channel_link）。 */
     private var notificationLocales: android.os.LocaleList? = null
 
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
@@ -356,8 +356,8 @@ class HyperCarService : Service() {
 
     private fun buildNotification(starting: Boolean = false): Notification {
         notificationLocales = resources.configuration.locales
-        val standby = if (!starting && listeningOnly && SettingsStore.autoConnect && !HyperCarRepo.hasCurrentSession)
-            HyperCarRepo.standbyMode else null
+        val standby = if (!starting && listeningOnly && SettingsStore.autoConnect && !CarCoreRepo.hasCurrentSession)
+            CarCoreRepo.standbyMode else null
         val aclDiscovery = !starting && standby != Standby.MANUAL_PAUSE &&
             ReconnectDiscoverability.bmwInvitationOffer.value?.urgent == true
         // **点通知回 App 首页**（2026-10-31）：之前这条例行通知点了没反应。
@@ -385,7 +385,7 @@ class HyperCarService : Service() {
             listeningOnly -> getString(R.string.notification_listen)
             else -> getString(R.string.notification_connected)
         }
-        return NotificationCompat.Builder(this, HyperCarApp.CHANNEL_LINK)
+        return NotificationCompat.Builder(this, CarCoreApp.CHANNEL_LINK)
             .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
             .setContentTitle(getString(R.string.notification_link_title))
             .setContentText(status)
@@ -393,9 +393,9 @@ class HyperCarService : Service() {
             .apply {
                 if (standby != null && !aclDiscovery) {
                     val pause = standby == Standby.LISTENING
-                    val command = serviceIntent(this@HyperCarService, ACTION_STANDBY)
+                    val command = serviceIntent(this@CarCoreService, ACTION_STANDBY)
                         .putExtra(EXTRA_STANDBY, standby.name)
-                    val action = android.app.PendingIntent.getForegroundService(this@HyperCarService, 810 + standby.ordinal,
+                    val action = android.app.PendingIntent.getForegroundService(this@CarCoreService, 810 + standby.ordinal,
                         command, android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE)
                     val label = getString(if (pause) R.string.notification_pause else R.string.notification_resume)
                     // Some system shades hide action rows. Expose the same command when collapsed.
@@ -426,7 +426,7 @@ class HyperCarService : Service() {
     }
 
     companion object {
-        private const val TAG = "HyperCarService"
+        private const val TAG = "CarCoreService"
         private const val NOTIFICATION_ID = 1
 
         /** 上车：车机 ACL 连上时（经 AutoStart.handler）拉起本服务。 */
@@ -486,8 +486,8 @@ class HyperCarService : Service() {
                 .let { if (device != null) it.putExtra(EXTRA_DEVICE, device) else it }
 
         private fun serviceIntent(context: Context, action: String, source: ProjectionTargetEpoch.Wake? = null): Intent =
-            Intent(context, HyperCarService::class.java).setAction(action).apply {
-                HyperCarRepo.captureCarPlayServiceStart(source)?.let { start ->
+            Intent(context, CarCoreService::class.java).setAction(action).apply {
+                CarCoreRepo.captureCarPlayServiceStart(source)?.let { start ->
                     putExtra(EXTRA_SERVICE_ORIGIN, start.origin)
                     putExtra(EXTRA_SERVICE_PROJECTION, start.projection)
                     putExtra(EXTRA_SERVICE_AUTOMATIC, start.automaticRequest)

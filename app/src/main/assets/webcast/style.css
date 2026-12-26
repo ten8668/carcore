@@ -1,4 +1,4 @@
-/* HyperCar 浏览器投屏 —— 全屏黑底播放页
+/* CarCore 浏览器投屏 —— 全屏黑底播放页
  * 目标环境：Android 7~14 车机浏览器 / WebView（Chromium 内核）
  * 兼容性：不使用 CSS 变量、网格布局或较新的定位简写；flex 间距用 margin，兼容老内核。
  */

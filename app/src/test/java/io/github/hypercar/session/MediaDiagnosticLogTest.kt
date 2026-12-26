@@ -20,7 +20,7 @@ class MediaDiagnosticLogTest {
     @Test fun realtimeAndReconnectDiagnosticsUseTheBackgroundWriter() {
         for (line in listOf("AUDIO-PACING: RTSP#1 reason=retired", "AV-CLOCK: RTSP#1", "WIFI-RESUME: 恢复监听",
             "CAR-WIFI-RESUME: ctrl_submitted=true", "BMW-RESUME: stage=ctrl_publish_retry",
-            "SPIKE: [CARUI-MAP] fps=30", "SPIKE: [HyperCar-CarUI] first frame")) {
+            "SPIKE: [CARUI-MAP] fps=30", "SPIKE: [CarCore-CarUI] first frame")) {
             assertTrue(line, MediaDiagnosticLog.queuesInputLine(line))
         }
     }

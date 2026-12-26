@@ -110,7 +110,7 @@ object SettingsStore {
         for (name in listOf(
             "io.github.hypercar.autowake.CarBluetoothReceiver",
             "io.github.hypercar.carui.MusicNotificationListener",
-            "io.github.hypercar.autowake.HyperCarService",
+            "io.github.hypercar.autowake.CarCoreService",
         )) {
             context.packageManager.setComponentEnabledSetting(
                 android.content.ComponentName(context.packageName, name),
@@ -742,7 +742,7 @@ object SettingsStore {
                 io.github.hypercar.session.CarLifeSourcePolicy.huIdentity(receiverBluetoothMac,targetCarMac,targetCarName,pairedCars)?.let { hu ->
                     append("\"hu_bt_address\":").append(org.json.JSONObject.quote(hu.address)).append(",")
                     append("\"hu_bt_name\":").append(org.json.JSONObject.quote(hu.name)).append(",")
-                    append("\"hu_manufacturer\":\"HyperCar\",\"hu_model\":\"HyperCar HU\",")
+                    append("\"hu_manufacturer\":\"CarCore\",\"hu_model\":\"CarCore HU\",")
                 }
             }
             append("\"mbux_screen_bootstrap\":").append(profile.mbuxScreenBootstrap).append(",")

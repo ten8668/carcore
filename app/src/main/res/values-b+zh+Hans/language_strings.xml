@@ -10,14 +10,14 @@
     <string name="car_wifi_default_warning">车机热点已成为默认网络，可能导致其他应用无法上网。请开启移动数据，并在下次连接前关闭该热点的自动连接。</string>
     <string name="notification_resume_blocked">请先开启蓝牙、Wi-Fi 并检查自动连接所需权限</string>
     <string name="notification_listen">正在监听车机，等待自动连接</string>
-    <string name="notification_allow_discoverability">打开 HyperCar 允许蓝牙可发现</string>
+    <string name="notification_allow_discoverability">打开 CarCore 允许蓝牙可发现</string>
     <string name="notification_connected">正在保持与车机的连接</string>
     <string name="notification_yadea">雅迪仪表投屏</string>
     <string name="notification_yadea_preview">点此返回手机预览</string>
     <string name="notification_yadea_stop">停止投屏</string>
     <string name="notification_channel_link">车联会话</string>
-    <string name="notification_link_title">HyperCar 运行中</string>
+    <string name="notification_link_title">CarCore 运行中</string>
     <string name="notification_wifi_approval_channel">车机热点连接确认</string>
     <string name="notification_wifi_approval_title">请确认连接车机热点</string>
-    <string name="notification_wifi_approval_text">在系统弹窗中允许 HyperCar 连接 %1$s</string>
+    <string name="notification_wifi_approval_text">在系统弹窗中允许 CarCore 连接 %1$s</string>
 </resources>

@@ -10,7 +10,7 @@ enum class Hcp3Trial { NO_EA, KEEP_AUDIO, AUTO }
  *
  * 为什么需要它：这套协议在不同车机上差异不小，而且大多是实测出来的——
  * BMW MGU-55 从不发 0x4301、不回 0xEA03；WinPlay 则校验 deviceID、端口固定 7000。
- * 以前这些差异散落在 `Iap2SenderSession`/`HyperCarRepo` 的常量和 if 里，
+ * 以前这些差异散落在 `Iap2SenderSession`/`CarCoreRepo` 的常量和 if 里，
  * 每加一个品牌都要动主流程。现在：**新增品牌 = 新增一个档案文件 + 注册表一行**，
  * 会话层与传输层只读档案，不再出现品牌名。
  *
@@ -494,7 +494,7 @@ object HeadUnitProfiles {
         dropProfilesBeforeIap2 = false,
         requireAirplayActivation = true,
         fallbackAirplayPorts = listOf(7000),
-        pairingHint = "先完成手机蓝牙配对并在 HyperCar 启动连接，再从车机的 Apple CarPlay 或 Mirror Screen 中选择这台手机。",
+        pairingHint = "先完成手机蓝牙配对并在 CarCore 启动连接，再从车机的 Apple CarPlay 或 Mirror Screen 中选择这台手机。",
     )
 
     val CITROEN_VISTEON = HeadUnitProfile(
@@ -506,7 +506,7 @@ object HeadUnitProfiles {
             aliases = listOf("Citroen", "CITROEN_CAR", "Visteon Electronics India"),
         ),
         notes = "适用于 Visteon Crony 1.2。由车机发起蓝牙连接，iAP2 v1 先认证再识别。",
-        pairingHint = "完成蓝牙配对，在 HyperCar 启动连接后，从车机的 Apple CarPlay 菜单选择这台手机。",
+        pairingHint = "完成蓝牙配对，在 CarCore 启动连接后，从车机的 Apple CarPlay 菜单选择这台手机。",
     ).connectionPolicy()
 
     /** MB_D-PP reference policy replaces the unsuccessful MB_E-P-4 experiment; keep the saved ID. */
@@ -561,7 +561,7 @@ object HeadUnitProfiles {
         allowOutboundIap2 = false,
         requireAirplayActivation = true,
         fallbackAirplayPorts = listOf(7000),
-        pairingHint = "在 HyperCar 启动连接，再在车机选择 Apple CarPlay 并确认手机的热点连接提示。",
+        pairingHint = "在 CarCore 启动连接，再在车机选择 Apple CarPlay 并确认手机的热点连接提示。",
         listing = HeadUnitListing(
             brandId = "lincoln", brandName = "林肯 Lincoln", platformName = "延锋伟世通 SYNC4",
             vehicleModels = listOf("航海家"), aliases = listOf("Nautilus", "Yanfeng Visteon", "SYNC 4"),
@@ -582,7 +582,7 @@ object HeadUnitProfiles {
         allowOutboundIap2 = false,
         dialOnCarBluetoothLink = true,
         keepCallAudioProfile = true,
-        pairingHint = "在 HyperCar 启动连接并保持等待；车机蓝牙连上后手机先等 8 秒，仍不连入就敲一次门；万一没连上，请在车机上点一次 Apple CarPlay。",
+        pairingHint = "在 CarCore 启动连接并保持等待；车机蓝牙连上后手机先等 8 秒，仍不连入就敲一次门；万一没连上，请在车机上点一次 Apple CarPlay。",
         listing = HeadUnitListing(
             brandId = "lincoln", brandName = "林肯 Lincoln", platformName = "SYNC+（德赛西威）",
             vehicleModels = listOf("Corsair"),
@@ -622,7 +622,7 @@ object HeadUnitProfiles {
         useScreenResourceLifecycle = true,
         fallbackAirplayPorts = listOf(7000),
         touchDisplay = null,
-        pairingHint = "先完成系统蓝牙配对并在「目标车机」选定该车机，再在 HyperCar 启动连接；首次请在车机添加设备界面确认配对。",
+        pairingHint = "先完成系统蓝牙配对并在「目标车机」选定该车机，再在 CarCore 启动连接；首次请在车机添加设备界面确认配对。",
         listing = HeadUnitListing(
             brandId = "hyundai", brandName = "现代 Hyundai", platformName = "ccNC",
             vehicleModels = listOf("IONIQ 5 N"), aliases = listOf("Ioniq5 N", "Mobis", "Hyundai Mobis", "NE1KNAS"),
@@ -639,7 +639,7 @@ object HeadUnitProfiles {
         allowOutboundIap2 = true,
         requireAirplayActivation = true,
         touchDisplay = "1280x720",
-        pairingHint = "在 HyperCar 启动连接，再在凯迪拉克车机的移动设备菜单中选择连接新设备。",
+        pairingHint = "在 CarCore 启动连接，再在凯迪拉克车机的移动设备菜单中选择连接新设备。",
         listing = HeadUnitListing(
             brandId = "cadillac", brandName = "凯迪拉克 Cadillac", platformName = "GM / Cinemo",
             vehicleModels = listOf("CT4"), aliases = listOf("myCadillac", "E2LB"),

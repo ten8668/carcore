@@ -97,7 +97,7 @@ internal object UpdateInstaller {
             publish(InstallState.Failed(info, prefs.getBoolean("invalid", false)))
             return
         }
-        val apk = File(context.cacheDir, "updates/HyperCar-${info.version}.apk")
+        val apk = File(context.cacheDir, "updates/CarCore-${info.version}.apk")
         val valid = withContext(Dispatchers.IO) {
             try {
                 apk.isFile && apk.length() == info.apkSize &&
@@ -166,7 +166,7 @@ internal object UpdateInstaller {
     internal suspend fun fetch(dir: File, info: ReleaseInfo, open: () -> HttpURLConnection,
                                matches: (File) -> Boolean, waiting: suspend (Int) -> Unit = {},
                                progress: suspend (Int) -> Unit): File {
-        val apk = File(dir, "HyperCar-${info.version}.apk")
+        val apk = File(dir, "CarCore-${info.version}.apk")
         val partial = fileLock.withLock {
             dir.mkdirs()
             dir.listFiles()?.filter { it != apk && it !in activeParts }?.forEach { it.delete() }

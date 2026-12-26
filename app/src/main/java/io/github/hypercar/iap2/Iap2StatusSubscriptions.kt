@@ -4,7 +4,7 @@ package io.github.hypercar.iap2
 internal class Iap2StatusSubscriptions(
     private val power: () -> Iap2Power = Iap2PowerSource::snapshot,
     private val log: (String) -> Unit = {},
-    private val deviceName: String = "HyperCar",
+    private val deviceName: String = "CarCore",
     private val callState: () -> Iap2CallSample = { Iap2CallSample.Unavailable },
     private val observeCalls: (Boolean) -> Unit = {},
     private val communications: ((Set<Int>) -> Iap2Communications)? = null,

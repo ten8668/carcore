@@ -8,7 +8,7 @@ import android.os.SystemClock
 import android.provider.Settings
 import io.github.hypercar.iap2.WifiIap2Bridge
 import io.github.hypercar.navigation.AmapLinkNavigation
-import io.github.hypercar.session.HyperCarRepo
+import io.github.hypercar.session.CarCoreRepo
 import io.github.hypercar.settings.SettingsStore
 import io.github.hypercar.shizuku.ShizukuTools
 import kotlinx.coroutines.*
@@ -30,7 +30,7 @@ internal object MapDiagnostics {
 
     @Synchronized fun start(context: Context, provider: MapProvider, display: Int, presentation: MapPresentation, carMode: Boolean) {
         if (!SettingsStore.debugLogEnabled) { stop(); return }
-        HyperCarRepo.log("MAP-SCENE: attached provider=${provider.id} display=$display mode=$presentation carMode=$carMode; rendered route/car marker not observable")
+        CarCoreRepo.log("MAP-SCENE: attached provider=${provider.id} display=$display mode=$presentation carMode=$carMode; rendered route/car marker not observable")
         if (job?.isActive == true && providerId == provider.id) return
         stop()
         val token = generation
@@ -55,7 +55,7 @@ internal object MapDiagnostics {
         providerId = null
     }
     @Synchronized private fun current(token: Long) = token == generation
-    private fun emit(token: Long, line: String) { if (current(token) && SettingsStore.debugLogEnabled) HyperCarRepo.log(line) }
+    private fun emit(token: Long, line: String) { if (current(token) && SettingsStore.debugLogEnabled) CarCoreRepo.log(line) }
 
     @Suppress("DEPRECATION")
     private suspend fun snapshot(context: Context, provider: MapProvider, token: Long, probe: Boolean) {

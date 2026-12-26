@@ -5,7 +5,7 @@ import android.os.Build
 import io.github.hypercar.R
 
 /**
- * 环境自述：**设备型号 + 系统版本（含 ROM 显示号）+ SDK + HyperCar 版本号**。
+ * 环境自述：**设备型号 + 系统版本（含 ROM 显示号）+ SDK + CarCore 版本号**。
  *
  * 为什么单独抽出来：排查日志时第一个问题永远是「哪台设备、什么系统、哪个版本」。
  * 以前的导出头只有 `Xiaomi M154FF / Android 17`——看不出 HyperOS 版本、编译号
@@ -29,7 +29,7 @@ object DeviceInfo {
             ?: "$model（device=${Build.DEVICE}$product）｜Android ${Build.VERSION.RELEASE}（SDK ${Build.VERSION.SDK_INT}）｜系统版本 $display$build"
     }
 
-    /** HyperCar 版本号：`0.1.0.32（versionCode 10032）`。 */
+    /** CarCore 版本号：`0.1.0.32（versionCode 10032）`。 */
     fun appVersion(context: Context): String =
         runCatching {
             val pi = context.packageManager.getPackageInfo(context.packageName, 0)
@@ -43,6 +43,6 @@ object DeviceInfo {
             "${pi.versionName ?: "?"}（versionCode $code）"
         }.getOrDefault("未知（无法读取 PackageInfo）")
 
-    /** 一行完整自述（启动日志用）：`HyperCar 0.1.0.32（versionCode 10032）｜Xiaomi …`。 */
-    fun fullSummary(context: Context): String = "HyperCar ${appVersion(context)}｜${systemSummary()}"
+    /** 一行完整自述（启动日志用）：`CarCore 0.1.0.32（versionCode 10032）｜Xiaomi …`。 */
+    fun fullSummary(context: Context): String = "CarCore ${appVersion(context)}｜${systemSummary()}"
 }

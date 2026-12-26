@@ -11,7 +11,7 @@ import androidx.compose.ui.unit.sp
  * - 标题：系统无衬线，大字重 + 正 letterSpacing（科技、克制）。
  * - 大数字 / 等宽场景（fps、时长、码率、日志）：[FontFamily.Monospace]，数字不跳动。
  */
-val HyperCarTypography = Typography(
+val CarCoreTypography = Typography(
     displayLarge = TextStyle(
         fontFamily = FontFamily.Monospace,
         fontSize = 52.sp,

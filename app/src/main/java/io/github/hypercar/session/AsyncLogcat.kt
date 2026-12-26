@@ -30,7 +30,7 @@ internal object AsyncLogcat {
 
     // Called only on the two background consumers. Never enqueue a failure into its own queue.
     fun write(line: AsyncLogQueue.Line) {
-        val tag = line.tag ?: "HyperCar"
+        val tag = line.tag ?: "CarCore"
         try {
             if (line.throwable == null) {
                 val priority = when {
@@ -52,6 +52,6 @@ internal object AsyncLogcat {
     }
 
     fun writerFailure(error: Exception) {
-        runCatching { Log.e("HyperCar", "Background log write failed", error) }
+        runCatching { Log.e("CarCore", "Background log write failed", error) }
     }
 }

@@ -5,7 +5,7 @@ import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.core.view.WindowCompat
-import io.github.hypercar.session.HyperCarRepo
+import io.github.hypercar.session.CarCoreRepo
 import io.github.hypercar.spike.SpikeDisplay
 
 /** Shell-launched home on receivers whose display has an independent group or lock policy. */
@@ -27,7 +27,7 @@ class CarHomeActivity : ComponentActivity() {
         } else null
         // Reject a launch or task migration onto the phone's physical display.
         if (id <= 0 || id != CarUiCaster.currentDisplayId) {
-            HyperCarRepo.log("CARUI: CarHomeActivity 不在本次投屏副屏 display=$id → 结束")
+            CarCoreRepo.log("CARUI: CarHomeActivity 不在本次投屏副屏 display=$id → 结束")
             if (recovery == null) finishAndRemoveTask() else finish()
             return
         }
@@ -39,7 +39,7 @@ class CarHomeActivity : ComponentActivity() {
                 override fun onDisplayChanged(displayId: Int) = Unit
                 override fun onDisplayRemoved(displayId: Int) {
                     if (displayId == expectedDisplayId) {
-                        HyperCarRepo.log("CARUI: 虚显 $displayId 已移除 → 结束车机界面")
+                        CarCoreRepo.log("CARUI: 虚显 $displayId 已移除 → 结束车机界面")
                         runOnUiThread { finishProjection() }
                     }
                 }
@@ -63,7 +63,7 @@ class CarHomeActivity : ComponentActivity() {
             }
             intent.removeExtra(SpikeDisplay.HOME_RECOVERY)
         }
-        HyperCarRepo.log("CARUI: CarHomeActivity onCreate display=$id mode=${display?.mode?.physicalWidth}x${display?.mode?.physicalHeight}")
+        CarCoreRepo.log("CARUI: CarHomeActivity onCreate display=$id mode=${display?.mode?.physicalWidth}x${display?.mode?.physicalHeight}")
     }
 
     private fun finishProjection() {
@@ -86,7 +86,7 @@ class CarHomeActivity : ComponentActivity() {
         super.onResume()
         checkProjectionDisplay()
         if (isFinishing) return
-        HyperCarRepo.log("CARUI: onResume display=${display?.displayId}")
+        CarCoreRepo.log("CARUI: onResume display=${display?.displayId}")
         MusicBridge.refresh()
     }
 
@@ -97,7 +97,7 @@ class CarHomeActivity : ComponentActivity() {
             runCatching { getSystemService(DisplayManager::class.java)?.unregisterDisplayListener(listener) }
         }
         displayListener = null
-        HyperCarRepo.log("CARUI: CarHomeActivity onDestroy display=${display?.displayId}")
+        CarCoreRepo.log("CARUI: CarHomeActivity onDestroy display=${display?.displayId}")
         super.onDestroy()
     }
 }

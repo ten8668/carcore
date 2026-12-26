@@ -679,13 +679,13 @@ object Iap2Messages {
 
     // The projected device's logical wired identifier is shared by 0x4300 and 0x4E0E.
     private fun wiredTransportIdentifier(bluetoothMac: String): String {
-        val source = "HyperCar:iAP2:4300:group0:" + bluetoothMac.trim().uppercase(java.util.Locale.ROOT)
+        val source = "CarCore:iAP2:4300:group0:" + bluetoothMac.trim().uppercase(java.util.Locale.ROOT)
         return java.security.MessageDigest.getInstance("SHA-256")
             .digest(source.toByteArray(Charsets.US_ASCII)).take(12)
             .joinToString("") { "%02X".format(java.util.Locale.ROOT, it.toInt() and 0xff) }
     }
 
-    // The wire reports the device language even when HyperCar has an app-specific locale.
+    // The wire reports the device language even when CarCore has an app-specific locale.
     @Volatile internal var systemLanguage: Locale? = null
 
     fun deviceLanguage(locale: Locale = systemLanguage ?: Locale.getDefault()): ByteArray {

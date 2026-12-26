@@ -130,8 +130,8 @@ object RustCoreBridge {
     external fun nativeFlushMediaDiagnosticsForExport()
 
     fun clusterMapAvailable(w: Int, h: Int) = ClusterMapEncoder.available(w, h)
-    fun mhi2qClusterFps() = io.github.hypercar.session.HyperCarRepo.mhi2qClusterFps
-    fun mhi2qZoomAttempt() = io.github.hypercar.session.HyperCarRepo.mhi2qZoomAttempt
+    fun mhi2qClusterFps() = io.github.hypercar.session.CarCoreRepo.mhi2qClusterFps
+    fun mhi2qZoomAttempt() = io.github.hypercar.session.CarCoreRepo.mhi2qZoomAttempt
     fun mhi2qZoom(direction: Int, attempt: Long, token: Long) =
         io.github.hypercar.carui.MapPreview.queueMhi2qZoom(direction, attempt, token)
     external fun nativeMhi2qZoomCurrent(token: Long): Boolean

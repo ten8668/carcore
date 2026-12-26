@@ -1,6 +1,6 @@
 package io.github.hypercar.voice
 
-import io.github.hypercar.session.HyperCarRepo
+import io.github.hypercar.session.CarCoreRepo
 import java.io.BufferedInputStream
 import java.net.InetAddress
 import java.net.ServerSocket
@@ -136,7 +136,7 @@ class VoiceLogPrivacyTest {
             )
         }
 
-        val exported = HyperCarRepo.formatExportLogText(
+        val exported = CarCoreRepo.formatExportLogText(
             stamp = "20261218-134000",
             appVersion = "0.1.0.703 (10799)",
             systemSummary = "TestDevice",
@@ -218,7 +218,7 @@ class VoiceLogPrivacyTest {
             )
         }
 
-        val exported = HyperCarRepo.formatExportLogText(
+        val exported = CarCoreRepo.formatExportLogText(
             stamp = "20261218-134001",
             appVersion = "0.1.0.703 (10799)",
             systemSummary = "TestDevice",
@@ -331,7 +331,7 @@ class VoiceLogPrivacyTest {
             )
         }
 
-        val exported = HyperCarRepo.formatExportLogText(
+        val exported = CarCoreRepo.formatExportLogText(
             stamp = "20261218-134002",
             appVersion = "0.1.0.703 (10799)",
             systemSummary = "TestDevice",

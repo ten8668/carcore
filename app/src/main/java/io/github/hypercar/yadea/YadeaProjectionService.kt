@@ -25,7 +25,7 @@ import io.github.hypercar.core.LinkState
 import io.github.hypercar.core.RustCoreBridge
 import io.github.hypercar.carui.CarUiCaster
 import io.github.hypercar.session.CarWithEntryGate
-import io.github.hypercar.session.HyperCarRepo
+import io.github.hypercar.session.CarCoreRepo
 import io.github.hypercar.session.StartupRequirements
 import io.github.hypercar.settings.ProjectionTarget
 import io.github.hypercar.settings.SettingsStore
@@ -278,11 +278,11 @@ class YadeaProjectionService : Service() {
                     null
                 }
                 val sourceTitle = provider?.label ?: source.title
-                owner = HyperCarRepo.claimYadeaSource()
+                owner = CarCoreRepo.claimYadeaSource()
                 if (owner == 0L) error("请先结束当前 CarPlay 会话")
                 if (stopping.get()) return outcome
                 wakeLock = getSystemService(PowerManager::class.java)
-                    .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "HyperCar:YadeaProjection")
+                    .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "CarCore:YadeaProjection")
                     .apply { setReferenceCounted(false); acquire() }
                 update { it.copy(link = LinkState.Negotiating("等待仪表协商尺寸和帧率…")) }
                 val connectivity = getSystemService(ConnectivityManager::class.java)
@@ -339,7 +339,7 @@ class YadeaProjectionService : Service() {
                 val display = transport.connect(host, network = network, localAddress = localAddress)
                 connected.set(true)
                 if (stopping.get()) return outcome
-                // HyperCar's source canvas limit is independent of the instrument JPEG dimensions.
+                // CarCore's source canvas limit is independent of the instrument JPEG dimensions.
                 val scale = minOf(1.0, 2560.0 / maxOf(display.width, display.height))
                 val sourceWidth = ((display.width * scale).toInt() / 2 * 2).coerceAtLeast(2)
                 val sourceHeight = ((display.height * scale).toInt() / 2 * 2).coerceAtLeast(2)
@@ -350,7 +350,7 @@ class YadeaProjectionService : Service() {
                 }
                 update { it.copy(link = LinkState.Negotiating(waiting), display = display,
                     requestedSize = sourceWidth to sourceHeight) }
-                HyperCarRepo.log("YADEA: instrument=${display.width}x${display.height}@${display.fps} " +
+                CarCoreRepo.log("YADEA: instrument=${display.width}x${display.height}@${display.fps} " +
                     "confirmed=${display.negotiated} format=${display.imageFormat} capabilities=${display.capabilities} " +
                     "request=${sourceWidth}x${sourceHeight} source=$sourceTitle")
                 val outgoing = MaxFpsFrameSink(display.fps)
@@ -385,8 +385,8 @@ class YadeaProjectionService : Service() {
                     .put("width", sourceWidth).put("height", sourceHeight).put("fps", display.fps)
                     .put("carlife_source", source != YadeaSource.SelfDraw)
                     .put("system_carlife_source", source == YadeaSource.SystemCarLife)
-                    .put("hu_bt_address", deviceId).put("hu_bt_name", "HyperCar")
-                    .put("hu_manufacturer", "HyperCar").put("hu_model", "HyperCar HU")
+                    .put("hu_bt_address", deviceId).put("hu_bt_name", "CarCore")
+                    .put("hu_manufacturer", "CarCore").put("hu_model", "CarCore HU")
                     .put("carwith_cached_canvas", display.negotiated)
                     .put("carwith_cached_max_fps", display.fps)
                 val listener = object : RustCoreBridge.YadeaSourceListener {
@@ -399,7 +399,7 @@ class YadeaProjectionService : Service() {
                         decoder.setSourceSize(width, height, ::clearPublishedFrames)
                         sourceSize.set(size)
                         update { it.copy(sourceSize = size) }
-                        HyperCarRepo.log("YADEA: actual source=${width}x${height}")
+                        CarCoreRepo.log("YADEA: actual source=${width}x${height}")
                     }
                     override fun onSourceReset() {
                         sourceSize.set(null)
@@ -493,7 +493,7 @@ class YadeaProjectionService : Service() {
                         val fps = if (seconds > 0) statsFrames / seconds else 0.0
                         val averageBytes = if (statsFrames > 0) statsBytes / statsFrames else 0L
                         val averageSendMs = if (statsFrames > 0) statsSendNanos / statsFrames / 1_000_000.0 else 0.0
-                        HyperCarRepo.log(
+                        CarCoreRepo.log(
                             "YADEA-PERF: fps=${"%.1f".format(fps)} jpeg_avg=${averageBytes}B " +
                                 "udp_send_avg=${"%.1f".format(averageSendMs)}ms",
                         )
@@ -511,7 +511,7 @@ class YadeaProjectionService : Service() {
                     val reason = error.localizedMessage ?: error.javaClass.simpleName
                     val pingHint = manualPing?.takeIf { !connected.get() }?.message.orEmpty()
                     outcome = "投屏中断：$pingHint$reason"
-                    HyperCarRepo.log("YADEA: $outcome")
+                    CarCoreRepo.log("YADEA: $outcome")
                     AsyncLogcat.w("YadeaNetwork", outcome)
                 }
             } finally {
@@ -528,10 +528,10 @@ class YadeaProjectionService : Service() {
                 withContext(NonCancellable) {
                     try {
                         if (p2p?.closeAndAwait() == false)
-                            HyperCarRepo.log("YADEA: P2P 清理未在期限内确认，释放本轮投屏")
+                            CarCoreRepo.log("YADEA: P2P 清理未在期限内确认，释放本轮投屏")
                     } finally {
                         runCatching { if (wakeLock?.isHeld == true) wakeLock.release() }
-                        if (owner > 0) HyperCarRepo.releaseYadeaSource(owner)
+                        if (owner > 0) CarCoreRepo.releaseYadeaSource(owner)
                     }
                 }
             }
@@ -561,8 +561,8 @@ class YadeaProjectionService : Service() {
         private fun launchCarWith() {
             launchScope.launch {
                 if (stopping.get()) return@launch
-                val detail = HyperCarRepo.launchCarWith(this@YadeaProjectionService, owner, entry)
-                HyperCarRepo.log("YADEA: CarWith 启动 $detail")
+                val detail = CarCoreRepo.launchCarWith(this@YadeaProjectionService, owner, entry)
+                CarCoreRepo.log("YADEA: CarWith 启动 $detail")
             }
         }
 

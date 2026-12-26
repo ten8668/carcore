@@ -41,7 +41,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.hypercar.session.CarLifeShortcutHost
 import io.github.hypercar.session.CarWithSourceProvider
 import io.github.hypercar.session.CarLifeSourcePolicy
-import io.github.hypercar.session.HyperCarRepo
+import io.github.hypercar.session.CarCoreRepo
 import io.github.hypercar.session.PairingEvidence
 import io.github.hypercar.session.JoviCarLifeShortcut
 import io.github.hypercar.session.StartupRequirements
@@ -178,7 +178,7 @@ internal fun ScreenResourceSection() {
                 onCheckedChange = {
                     SettingsStore.screenResourceLifecycle = it
                     resourceLifecycle = SettingsStore.screenResourceLifecycle
-                    HyperCarRepo.log("SCREEN-LIFECYCLE: 实验开关=${if (it) "开" else "关"}，下次连接生效")
+                    CarCoreRepo.log("SCREEN-LIFECYCLE: 实验开关=${if (it) "开" else "关"}，下次连接生效")
                 },
             )
         }
@@ -239,13 +239,13 @@ fun CarSourceSection(
     val connectedNow by androidx.compose.runtime.rememberUpdatedState(connected)
     fun selectSource(source: String) = scope.launch {
         if (connectedNow || source == "car_ui" && !ShizukuTools.verifyReady()) return@launch
-        if (connectedNow || HyperCarRepo.hasCurrentSession || current != SettingsStore.carSource.takeIf { SettingsStore.carSourceSelected } ||
+        if (connectedNow || CarCoreRepo.hasCurrentSession || current != SettingsStore.carSource.takeIf { SettingsStore.carSourceSelected } ||
             source == "car_ui" && !ShizukuTools.isReady) return@launch
         if (source == "carwith" && StartupRequirements.carWithSourceProvider(ctx) == null) return@launch
-        if (source != current) HyperCarRepo.clearVideoAssessment()
+        if (source != current) CarCoreRepo.clearVideoAssessment()
         SettingsStore.carSource = source
         io.github.hypercar.settings.SettingsRevision.bump()
-        HyperCarRepo.log("STARTUP: 画面来源=$source，重新检查启动条件")
+        CarCoreRepo.log("STARTUP: 画面来源=$source，重新检查启动条件")
         onRefreshSetup()
     }
     if (compact) {
@@ -408,7 +408,7 @@ private fun ProjectionFillSwitch(source: String, connected: Boolean) {
     val revision = SettingsRevision.value
     var confirming by remember(source, connected, revision) { mutableStateOf(false) }
     fun change(enable: Boolean, confirmed: Boolean = false) {
-        when (fillAction(source, SettingsStore.carSource, connected || HyperCarRepo.hasCurrentSession, enable, confirmed)) {
+        when (fillAction(source, SettingsStore.carSource, connected || CarCoreRepo.hasCurrentSession, enable, confirmed)) {
             FillAction.IGNORE -> return
             FillAction.CONFIRM -> confirming = true
             FillAction.ENABLE, FillAction.DISABLE -> {
@@ -479,7 +479,7 @@ private fun InstrumentMapSwitch(source: String, connected: Boolean, shizukuState
         enabled = state.enabled,
         onCheckedChange = {
             scope.launch {
-                if (!state.canChange(ShizukuTools.verifyReady(), connectedNow || HyperCarRepo.hasCurrentSession,
+                if (!state.canChange(ShizukuTools.verifyReady(), connectedNow || CarCoreRepo.hasCurrentSession,
                         source == SettingsStore.carSource)) return@launch
                 if (system) SettingsStore.systemCarLifeInstrumentMap = it else SettingsStore.carWithInstrumentMap = it
                 SettingsRevision.bump()
@@ -501,7 +501,7 @@ private fun InstrumentMusicOptions(connected: Boolean) {
         ),
         selected = saved, enabled = { !connected },
         onSelect = {
-            if (it != saved && !HyperCarRepo.hasCurrentSession && SettingsStore.projectionTarget == ProjectionTarget.CarPlay) {
+            if (it != saved && !CarCoreRepo.hasCurrentSession && SettingsStore.projectionTarget == ProjectionTarget.CarPlay) {
                 SettingsStore.instrumentMusicMode = it
                 SettingsRevision.bump()
             }
@@ -530,7 +530,7 @@ private fun ProjectionControlSwitches(source: String, connected: Boolean, shizuk
             onCheckedChange = { enable ->
                 scope.launch {
                     if (enable && !ShizukuTools.verifyReady()) return@launch
-                    if (connectedNow || HyperCarRepo.hasCurrentSession || source != SettingsStore.carSource) return@launch
+                    if (connectedNow || CarCoreRepo.hasCurrentSession || source != SettingsStore.carSource) return@launch
                     SettingsStore.shortVideoKeys = enable
                     SettingsRevision.bump()
                 }
@@ -568,7 +568,7 @@ private fun ProjectionControlSwitches(source: String, connected: Boolean, shizuk
         onCheckedChange = {
             // The service may stop between the last readiness refresh and this tap.
             scope.launch {
-                if (!state.canChange(ShizukuTools.verifyReady(), connectedNow || HyperCarRepo.hasCurrentSession,
+                if (!state.canChange(ShizukuTools.verifyReady(), connectedNow || CarCoreRepo.hasCurrentSession,
                         source == SettingsStore.carSource)) return@launch
                 when {
                     self -> SettingsStore.selfCallAudio = it
@@ -605,7 +605,7 @@ internal fun SystemCarLifeSettingsShortcut(enabled: Boolean, showFallback: Boole
     CapsuleButton(stringResource(label), onClick = {
         val hint = when (host) {
             CarLifeShortcutHost.Jovi -> when (JoviCarLifeShortcut.open(context).also {
-                if (showJoviGuide) HyperCarRepo.log("SYSTEM-CARLIFE: user_entry=jovi page=${it ?: "manual"}")
+                if (showJoviGuide) CarCoreRepo.log("SYSTEM-CARLIFE: user_entry=jovi page=${it ?: "manual"}")
             }) {
                 JoviCarLifeShortcut.Page.Wireless -> null
                 JoviCarLifeShortcut.Page.Settings -> R.string.phone_jovi_wireless_instructions
@@ -616,7 +616,7 @@ internal fun SystemCarLifeSettingsShortcut(enabled: Boolean, showFallback: Boole
             }
             CarLifeShortcutHost.Honor -> {
                 val route = HonorCarLifeShortcut.open(context)
-                HyperCarRepo.log("SYSTEM-CARLIFE: user_entry=honor opened=${route != null} " +
+                CarCoreRepo.log("SYSTEM-CARLIFE: user_entry=honor opened=${route != null} " +
                     "route=${route?.let { it.activityName ?: it.action } ?: "manual"}")
                 if (route != null) R.string.phone_honor_wireless_instructions
                 else {
@@ -637,7 +637,7 @@ internal fun SystemCarLifeSettingsShortcut(enabled: Boolean, showFallback: Boole
         }) {
         CapsuleButton(stringResource(R.string.phone_open_baidu_carlife), onClick = {
             val opened = StartupRequirements.openLauncher(context, HonorCarLifeShortcut.BAIDU)
-            HyperCarRepo.log("SYSTEM-CARLIFE: user_entry=baidu opened=$opened")
+            CarCoreRepo.log("SYSTEM-CARLIFE: user_entry=baidu opened=$opened")
             if (!opened) manualHint = R.string.phone_open_wireless_carlife_manually
         }, enabled = enabled, modifier = Modifier.fillMaxWidth(), filled = false)
     }

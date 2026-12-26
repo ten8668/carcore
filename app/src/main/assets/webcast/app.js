@@ -1,4 +1,4 @@
-/* HyperCar 浏览器投屏 —— 浏览器端逻辑
+/* CarCore 浏览器投屏 —— 浏览器端逻辑
  *
  * 职责：
  *   1. 通过 WebSocket 接收车机端推送的 fMP4（INIT / MEDIA 二进制帧）；

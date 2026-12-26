@@ -28,7 +28,7 @@ AirPlay HID 描述符明确声明 Touch Pad（Digitizers 页 `0x0D`、用途 `0x
 
 ## CarWith 电话键
 
-CarWith 来源现接入 AirPlay `/info` 声明的 Telephony HID 页 `0x0B`：Hook Switch `0x20` 转成 CarLife CTRL `0x68008` 的硬键 2，Drop `0x26` 转成硬键 3。CarWith 原生回调在来电时接听，否则进入电话页面并发送自身的 CALL_UP；结束键挂断当前通话。空闲及拨号行为由 CarWith 版本自身决定，HyperCar 不猜通话状态或实现自动重拨。单键车机是否发送 Hook/Drop 必须观察真实描述符和报告，不能承诺任何电话图标键都自动具备两种行为。
+CarWith 来源现接入 AirPlay `/info` 声明的 Telephony HID 页 `0x0B`：Hook Switch `0x20` 转成 CarLife CTRL `0x68008` 的硬键 2，Drop `0x26` 转成硬键 3。CarWith 原生回调在来电时接听，否则进入电话页面并发送自身的 CALL_UP；结束键挂断当前通话。空闲及拨号行为由 CarWith 版本自身决定，CarCore 不猜通话状态或实现自动重拨。单键车机是否发送 Hook/Drop 必须观察真实描述符和报告，不能承诺任何电话图标键都自动具备两种行为。
 
 解码沿用按设备、Report ID、位偏移、数组索引/位图以及按下沿隔离。电话页保留完整 Usage，与 Consumer 媒体 Usage 分离；重复按住、松开、数字键、Flash、Mute、删除及畸形报告不触发电话操作。缺少有效描述符时不猜电话报告；不放宽独立 iAP2 MediaPlaybackRemote 的组件过滤。
 
@@ -40,7 +40,7 @@ CarWith 电话命令只进入既有认证加密 CTRL writer，一秒过期，重
 
 系统 CarLife+ 的 `PHONE-HID` 日志记录本轮描述符声明的电话和中控 Report ID，并通过有界异步队列限量采样可确认的非触摸原始报告。带数字键或其他混合输入的报告只记录元数据，能明确识别为 Hook 或 Drop 的单项数组报告可以记录原始字节。电话操作沿用本轮引擎、通话代次和一秒执行期限校验。
 
-蓝牙 iAP2 的最近通话与收藏订阅不按车型档案限制。实际读取和回复仍要求本轮认证完成、对端声明 CarPlay Profile B、目标车机已在 HyperCar 配对记录中，且链路代次和当前会话归属保持有效。最近通话需要通话记录权限，收藏需要联系人权限；权限不足时报告不可用。观察到权限或车机归属变化后，旧读取结果和未开始写出的回包永久作废，恢复权限后重新读取；停止订阅或重连后不沿用旧记录。
+蓝牙 iAP2 的最近通话与收藏订阅不按车型档案限制。实际读取和回复仍要求本轮认证完成、对端声明 CarPlay Profile B、目标车机已在 CarCore 配对记录中，且链路代次和当前会话归属保持有效。最近通话需要通话记录权限，收藏需要联系人权限；权限不足时报告不可用。观察到权限或车机归属变化后，旧读取结果和未开始写出的回包永久作废，恢复权限后重新读取；停止订阅或重连后不沿用旧记录。
 
 AirPlay HID 解码、触摸映射和按键派发诊断共用有界异步日志队列。队列满时丢弃诊断，输入继续按已有路由处理。
 
@@ -127,7 +127,7 @@ CarWith 保留 CONTENT_ENCRYPTION=1，配置项总数为2。语音命令两秒�
 
 ## iAP2 语音键
 
-蓝牙与 Wi-Fi iAP2 的 MediaPlaybackRemote HID 现支持 Consumer 0xCF。按组件和 Report ID 聚合按下状态；重复报告不重复启动，最后一个持键组件释放才产生内部释放边沿。StopHID、描述符替换、重新识别或链路重置会释放旧状态，仍要求本轮组件声明、认证和 StartHID 注册，非法报告不推测按键。HyperCarRepo 将这两个语音边沿经 JNI 送到原生同一个 VoiceKey 队列，与 AirPlay requestSiri/hidSendReport 共用去重、CarWith VR_START、自绘手机助手路由。释放只清物理按键状态，不停止识别。原生输入携带引擎 token；停止中、无引擎、旧 token 或非按下/释放动作均不接收，旧传输仍受现有 connectionAttempt/归属检查。
+蓝牙与 Wi-Fi iAP2 的 MediaPlaybackRemote HID 现支持 Consumer 0xCF。按组件和 Report ID 聚合按下状态；重复报告不重复启动，最后一个持键组件释放才产生内部释放边沿。StopHID、描述符替换、重新识别或链路重置会释放旧状态，仍要求本轮组件声明、认证和 StartHID 注册，非法报告不推测按键。CarCoreRepo 将这两个语音边沿经 JNI 送到原生同一个 VoiceKey 队列，与 AirPlay requestSiri/hidSendReport 共用去重、CarWith VR_START、自绘手机助手路由。释放只清物理按键状态，不停止识别。原生输入携带引擎 token；停止中、无引擎、旧 token 或非按下/释放动作均不接收，旧传输仍受现有 connectionAttempt/归属检查。
 
 ## 车机麦克风输入
 

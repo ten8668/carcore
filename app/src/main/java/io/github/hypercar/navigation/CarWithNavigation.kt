@@ -3,7 +3,7 @@ package io.github.hypercar.navigation
 import android.os.SystemClock
 import io.github.hypercar.core.CarWithInstrumentMap
 import io.github.hypercar.core.StatusStrings
-import io.github.hypercar.session.HyperCarRepo
+import io.github.hypercar.session.CarCoreRepo
 import org.json.JSONObject
 
 /** Each nativeStart gets a fresh token, including retries within one Android connection attempt. */
@@ -17,7 +17,7 @@ internal object CarWithNavigation {
             state.begin()
         }
         return JSONObject(json).put("carwith_navigation_token", token)
-            .put("carwith_navigation_enabled", HyperCarRepo.carWithHudNavigationAllowed).toString()
+            .put("carwith_navigation_enabled", CarCoreRepo.carWithHudNavigationAllowed).toString()
     }
 
     fun clear() = HudSourceWrites.publish {
@@ -28,10 +28,10 @@ internal object CarWithNavigation {
     fun receive(sourceToken: Long, json: String) {
         if (!state.accepts(sourceToken)) return
         if (json == "{\"reset\":true}") {
-            if (HudSourceWrites.publish { state.reset(sourceToken, CarWithInstrumentMap::invalidate) }) HyperCarRepo.log("HUD: CarWith route=source_reset")
+            if (HudSourceWrites.publish { state.reset(sourceToken, CarWithInstrumentMap::invalidate) }) CarCoreRepo.log("HUD: CarWith route=source_reset")
             return
         }
-        val update = if (HyperCarRepo.carWithHudNavigationAllowed && json != "null") runCatching {
+        val update = if (CarCoreRepo.carWithHudNavigationAllowed && json != "null") runCatching {
             require(json.length <= 2048)
             val n = JSONObject(json)
             val action = n.getInt("action")
@@ -42,7 +42,7 @@ internal object CarWithNavigation {
         }.getOrNull() else null
         var transition: CarWithNavigationState.Transition? = null
         val loggedCue = HudSourceWrites.publish {
-            if (!HyperCarRepo.carWithHudNavigationAllowed) {
+            if (!CarCoreRepo.carWithHudNavigationAllowed) {
                 state.reset(sourceToken)
                 return@publish null
             }
@@ -53,26 +53,26 @@ internal object CarWithNavigation {
                 cue == null) return@publish null
             // A transport reset retires discovery. Only a current, live navigation event
             // may re-arm it. The observer keeps its own cadence and verifies access off-thread.
-            if (cue.state == 1 && update.third == null && HyperCarRepo.xiaomiInstrumentMapSelected)
+            if (cue.state == 1 && update.third == null && CarCoreRepo.xiaomiInstrumentMapSelected)
                 CarWithInstrumentMap.refresh()
             if (now < nextLogAt) return@publish null
             nextLogAt = now + 10_000
             cue
         }
-        transition?.let { HyperCarRepo.log("HUD: CarWith route=${it.name.lowercase()}") }
+        transition?.let { CarCoreRepo.log("HUD: CarWith route=${it.name.lowercase()}") }
         loggedCue?.let { cue ->
-            HyperCarRepo.log("HUD: CarWith结构化导航 state=${cue.state} maneuver=${cue.maneuver} distance=${cue.distanceMeters}m（不记录道路文本）")
+            CarCoreRepo.log("HUD: CarWith结构化导航 state=${cue.state} maneuver=${cue.maneuver} distance=${cue.distanceMeters}m（不记录道路文本）")
         }
     }
 
-    fun snapshot(forHud: Boolean = false): NavigationCue? = if (HyperCarRepo.carWithHudNavigationAllowed) {
+    fun snapshot(forHud: Boolean = false): NavigationCue? = if (CarCoreRepo.carWithHudNavigationAllowed) {
         val now = SystemClock.elapsedRealtime()
-        val useLinkTrip = HyperCarRepo.carLifeLinkTripAllowed
-        val continuity = HyperCarRepo.carWithBmwHudTripContinuityAllowed
+        val useLinkTrip = CarCoreRepo.carLifeLinkTripAllowed
+        val continuity = CarCoreRepo.carWithBmwHudTripContinuityAllowed
         val linkCluster = if (useLinkTrip) AmapLinkNavigation.clusterRoute(now, forHud) else null
-        val cue = if (forHud && HyperCarRepo.systemCarLifeBmwHudTripAllowed) {
-            state.systemHudSnapshot(now, AmapLinkNavigation.systemHudTrip(now)) { HyperCarRepo.log(it) }
-        } else if (HyperCarRepo.carPlusLinkTripAllowed) {
+        val cue = if (forHud && CarCoreRepo.systemCarLifeBmwHudTripAllowed) {
+            state.systemHudSnapshot(now, AmapLinkNavigation.systemHudTrip(now)) { CarCoreRepo.log(it) }
+        } else if (CarCoreRepo.carPlusLinkTripAllowed) {
             state.carPlusSnapshot(now, AmapLinkNavigation.carPlusTrip(now, forHud), continuity)
         } else {
             state.snapshot(now, linkCluster, continuity)
@@ -123,12 +123,12 @@ internal object NavigationSources {
 
     fun snapshot(): NavigationCue? {
         // Local map guidance must survive when a receiver has no HUD subscription/support.
-        if (!HyperCarRepo.hudNavigationAllowed) return null
+        if (!CarCoreRepo.hudNavigationAllowed) return null
         val simulation = if (io.github.hypercar.BuildConfig.DEBUG) preview.get() else null
         val live = when {
-            HyperCarRepo.carWithHudNavigationAllowed -> CarWithNavigation.snapshot(forHud = true)
-            HyperCarRepo.googleHudNavigationAllowed -> GoogleNavigation.snapshot()
-            HyperCarRepo.autoMapNavigationAllowed -> AmapAutoNavigation.snapshot(forHud = true)
+            CarCoreRepo.carWithHudNavigationAllowed -> CarWithNavigation.snapshot(forHud = true)
+            CarCoreRepo.googleHudNavigationAllowed -> GoogleNavigation.snapshot()
+            CarCoreRepo.autoMapNavigationAllowed -> AmapAutoNavigation.snapshot(forHud = true)
             else -> {
                 val now = SystemClock.elapsedRealtime()
                 AmapLinkNavigation.hudSnapshot(now, AmapNavigation.clusterRoute(now))
@@ -140,16 +140,16 @@ internal object NavigationSources {
             if (simulated == null) preview.compareAndSet(simulation, null)
             live ?: simulated
         } ?: return null
-        val resources = HyperCarRepo.applicationResources ?: return cue
+        val resources = CarCoreRepo.applicationResources ?: return cue
         return cue.withDisplayInstruction(StatusStrings(resources::getString))
     }
 
     fun ownedRouteGeneration(): Long? {
-        if (!HyperCarRepo.hudNavigationAllowed) return null
-        if (HyperCarRepo.googleHudNavigationAllowed) return null
+        if (!CarCoreRepo.hudNavigationAllowed) return null
+        if (CarCoreRepo.googleHudNavigationAllowed) return null
         val now = SystemClock.elapsedRealtime()
-        if (HyperCarRepo.carWithHudNavigationAllowed) return CarWithNavigation.ownedRouteGeneration()
-        if (HyperCarRepo.autoMapNavigationAllowed) return AmapAutoNavigation.snapshot(now)?.routeGeneration
+        if (CarCoreRepo.carWithHudNavigationAllowed) return CarWithNavigation.ownedRouteGeneration()
+        if (CarCoreRepo.autoMapNavigationAllowed) return AmapAutoNavigation.snapshot(now)?.routeGeneration
         return AmapLinkNavigation.ownedRouteGeneration(now, AmapNavigation.clusterRoute(now))
     }
 

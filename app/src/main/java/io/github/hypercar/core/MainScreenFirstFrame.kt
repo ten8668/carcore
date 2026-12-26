@@ -1,7 +1,7 @@
 package io.github.hypercar.core
 
 import android.os.SystemClock
-import io.github.hypercar.session.HyperCarRepo
+import io.github.hypercar.session.CarCoreRepo
 import java.util.concurrent.atomic.AtomicLong
 
 /** A diagnostic ID travels on a keyframe only. It has no effect on source admission. */
@@ -13,7 +13,7 @@ internal class MainScreenFirstFrame private constructor(
     fun returnToHome() = MainScreenFirstFrame(attempt, engineToken, projection, "home_return")
 
     fun log(stage: String, detail: String, uptimeMs: Long = SystemClock.uptimeMillis()) {
-        HyperCarRepo.log("MAIN-FIRST-FRAME: trace=$id attempt=$attempt engineToken=$engineToken " +
+        CarCoreRepo.log("MAIN-FIRST-FRAME: trace=$id attempt=$attempt engineToken=$engineToken " +
             "projection=$projection source=$source stage=$stage uptimeMs=$uptimeMs $detail")
     }
 

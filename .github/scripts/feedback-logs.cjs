@@ -1,7 +1,7 @@
 const marker = '<!-- hypercar-feedback-logs-v1 -->'
 
 function template(body) {
-  if (!/^- HyperCar[：:]/m.test(body)) return false
+  if (!/^- CarCore[：:]/m.test(body)) return false
   return (body.includes('**环境**') && body.includes('**日志**') && body.includes('- 车机：')) ||
     (body.includes('**Environment**') && body.includes('**Logs**') && body.includes('- Head unit:'))
 }
@@ -21,8 +21,8 @@ async function remind(issues, params) {
   if (comments.length >= 100 || comments.some(({body = '', user}) =>
     hasLogs(body || '') || (user?.login === 'github-actions[bot]' && body?.includes(marker)))) return
   const message = body.includes('**环境**')
-    ? '暂未检测到日志。请优先将「下载/HyperCar」中最新的 `hypercar-log-*.txt` 作为附件补到本帖，方便定位问题。若还没有日志，请在「诊断」中开启记录，复现问题后再导出。无法上传时，请粘贴反馈时复制的日志摘要。若尚未描述现象，也请补充操作步骤和出错时间。提交前请遮盖隐私信息，无需重复开帖。'
-    : 'No log was detected. Please attach the latest `hypercar-log-*.txt` from Downloads/HyperCar here. If needed, enable logging in Diagnostics, reproduce the issue and export the log. If uploads fail, paste the copied log excerpt. Please include the steps and time of failure and redact private information.'
+    ? '暂未检测到日志。请优先将「下载/CarCore」中最新的 `hypercar-log-*.txt` 作为附件补到本帖，方便定位问题。若还没有日志，请在「诊断」中开启记录，复现问题后再导出。无法上传时，请粘贴反馈时复制的日志摘要。若尚未描述现象，也请补充操作步骤和出错时间。提交前请遮盖隐私信息，无需重复开帖。'
+    : 'No log was detected. Please attach the latest `hypercar-log-*.txt` from Downloads/CarCore here. If needed, enable logging in Diagnostics, reproduce the issue and export the log. If uploads fail, paste the copied log excerpt. Please include the steps and time of failure and redact private information.'
   await issues.createComment({ ...params, body: marker + '\n' + message })
 }
 

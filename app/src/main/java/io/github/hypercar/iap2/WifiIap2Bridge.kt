@@ -4,7 +4,7 @@ import android.content.Context
 import io.github.hypercar.bluetooth.BtProfiles
 import io.github.hypercar.bluetooth.CarPbapStatus
 import io.github.hypercar.core.RustCoreBridge
-import io.github.hypercar.session.HyperCarRepo
+import io.github.hypercar.session.CarCoreRepo
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -53,7 +53,7 @@ object WifiIap2Bridge {
         if (bytes.size > 65535 || worker.input.remainingCapacity() <= 1 ||
             !worker.input.offer(Input.Bytes(ticket, bytes, writtenSynAck, receivedAtMillis,
                 eventChannel, standalone, replyGeneration))) {
-            HyperCarRepo.log("WIFI-IAP#$id: inbound queue overflow; stopping this link")
+            CarCoreRepo.log("WIFI-IAP#$id: inbound queue overflow; stopping this link")
             worker.close()
             return false
         }
@@ -63,7 +63,7 @@ object WifiIap2Bridge {
     @Synchronized fun screenSetupAccepted(id: Long) {
         active?.takeIf { it.id == id && !it.closed }?.let {
             if (!it.input.offer(Input.ScreenSetupAccepted)) {
-                HyperCarRepo.log("WIFI-IAP#$id: screen SETUP signal skipped: inbound queue full")
+                CarCoreRepo.log("WIFI-IAP#$id: screen SETUP signal skipped: inbound queue full")
             }
         }
     }
@@ -91,7 +91,7 @@ object WifiIap2Bridge {
         } else if (!worker.closed && current()) {
             // A new worker can become ready before the previous worker's finally block runs.
             if (previous != null && previous.workerId != worker.id) releaseVoice(previous)
-            HyperCarRepo.onIap2MediaKey(usage, wifiIap2 = true) { !worker.closed && current() }?.let { token ->
+            CarCoreRepo.onIap2MediaKey(usage, wifiIap2 = true) { !worker.closed && current() }?.let { token ->
                 heldVoice = VoiceHold(worker.id, token)
             }
         }
@@ -156,19 +156,19 @@ object WifiIap2Bridge {
         // Reserve one slot for the ordered screen SETUP signal.
         val input = ArrayBlockingQueue<Input>(65)
         @Volatile var closed = false
-        private val callControlEnabled = profileId == "bmw_id85" && HyperCarRepo.isBmwId85CallSession()
+        private val callControlEnabled = profileId == "bmw_id85" && CarCoreRepo.isBmwId85CallSession()
         private val sampleClassicProfiles = profileId == "bmw_id85" && deviceUuidProfileId == "bmw_id85"
         private val bmwNavigationReplay = callControlEnabled || profileId == "bmw_id6" || profileId == "bmw_id9"
         val verifiedMfiKey get() = protocol.verifiedMfiKey
-        private val protocol = WifiIap2Protocol(deviceId, { HyperCarRepo.log("WIFI-IAP#$id: $it") },
-            navigationEnabled = { HyperCarRepo.hudNavigationAllowed },
+        private val protocol = WifiIap2Protocol(deviceId, { CarCoreRepo.log("WIFI-IAP#$id: $it") },
+            navigationEnabled = { CarCoreRepo.hudNavigationAllowed },
             navigationCue = { io.github.hypercar.navigation.NavigationSources.snapshot() },
             deviceName = deviceName,
-            instrumentEvent = { HyperCarRepo.noteInstrument(projectionOwner, it) },
+            instrumentEvent = { CarCoreRepo.noteInstrument(projectionOwner, it) },
             nowPlayingProvider = Iap2NowPlayingSource::metadataSnapshot,
             nowPlayingArtworkProvider = Iap2NowPlayingSource::snapshot,
             onSeek = { position, track, current ->
-                HyperCarRepo.onCarMediaSeek(position, track) { isCurrent(id) && current() }
+                CarCoreRepo.onCarMediaSeek(position, track) { isCurrent(id) && current() }
             },
             nowPlayingTrack = Iap2NowPlayingSource::liveTrack,
             nowPlayingStatus = Iap2NowPlayingSource::liveStatus,
@@ -176,7 +176,7 @@ object WifiIap2Bridge {
             onMediaKey = { usage, receivedNanos, current ->
                 if (usage == ConsumerReport.VOICE_DOWN || usage == ConsumerReport.VOICE_UP) {
                     forwardVoiceKey(this, usage, current)
-                } else HyperCarRepo.onIap2MediaKey(usage, wifiIap2 = true, receivedNanos = receivedNanos) { isCurrent(id) && current() }
+                } else CarCoreRepo.onIap2MediaKey(usage, wifiIap2 = true, receivedNanos = receivedNanos) { isCurrent(id) && current() }
             },
             profileId = profileId, onPeerSynAccepted = { RustCoreBridge.nativeWifiIap2PeerSyn(id) },
             deviceUuidProfileId = deviceUuidProfileId,
@@ -214,11 +214,11 @@ object WifiIap2Bridge {
             }) else null,
             hudWriteStarted = { generation, ticket -> RustCoreBridge.nativeWifiIap2HudWriteStarted(id, generation, ticket) },
             callControlEnabled = callControlEnabled,
-            onCallStateWritten = { state -> if (callControlEnabled) HyperCarRepo.noteHfpIap2CallState(id, state.name) },
+            onCallStateWritten = { state -> if (callControlEnabled) CarCoreRepo.noteHfpIap2CallState(id, state.name) },
             onCallCommand = { command, startedAtMillis, current ->
                 if (command is Iap2CallCommand.Dial) {
                     val context = callContext
-                    fun trace(event: String) = HyperCarRepo.log("WIFI-IAP#$id: CALL-DIAL: $event")
+                    fun trace(event: String) = CarCoreRepo.log("WIFI-IAP#$id: CALL-DIAL: $event")
                     if (context == null) trace("result=no_context")
                     else Iap2InCallService.enqueueDial(context, command.number, startedAtMillis,
                         { !closed && isCurrent(id) && current() }, ::trace)
@@ -227,7 +227,7 @@ object WifiIap2Bridge {
                     if (command is Iap2CallCommand.Dtmf) {
                         Iap2InCallService.dispatchDtmf(context, command, startedAtMillis, liveSession)
                     } else if (!Iap2InCallService.dispatch(context, command, liveSession)) {
-                        HyperCarRepo.onIap2CallCommandFallback(context, command, liveSession)
+                        CarCoreRepo.onIap2CallCommandFallback(context, command, liveSession)
                     }
                 }
             })
@@ -362,7 +362,7 @@ object WifiIap2Bridge {
                     if (protocol.diagnosticPhase != lastPhase) {
                         lastPhase = protocol.diagnosticPhase
                         RustCoreBridge.nativeSetWifiIap2Phase(id, lastPhase)
-                        HyperCarRepo.log("WIFI-IAP#$id: phase=$lastPhase")
+                        CarCoreRepo.log("WIFI-IAP#$id: phase=$lastPhase")
                     }
                     // takeOutput batches several complete packets (ACK + identification + certificate).
                     // The box sends each separately; don't rely on BMW consuming concatenated frames.
@@ -370,9 +370,9 @@ object WifiIap2Bridge {
                     val hudFrames = protocol.takeHudOutput()
                     val socketWrites = protocol.takeSocketWrites().associateBy { it.offset }
                     var offset = 0
-                    if (frames.size > 1) HyperCarRepo.log("WIFI-IAP#$id: split output into ${frames.size} commands bytes=${frames.joinToString { it.size.toString() }}")
+                    if (frames.size > 1) CarCoreRepo.log("WIFI-IAP#$id: split output into ${frames.size} commands bytes=${frames.joinToString { it.size.toString() }}")
                     if (pending.size + frames.size > 512) {
-                        HyperCarRepo.log("WIFI-IAP#$id: persistent control output backlog")
+                        CarCoreRepo.log("WIFI-IAP#$id: persistent control output backlog")
                         break
                     }
                     frames.forEach {
@@ -407,7 +407,7 @@ object WifiIap2Bridge {
                     }
                     if (!accepted) {
                         if (RustCoreBridge.nativeWifiIap2TransportRejection(id, activeGeneration, tunnelCutoff) != noRejection) continue
-                        HyperCarRepo.log("WIFI-IAP#$id: transport closed during enqueue")
+                        CarCoreRepo.log("WIFI-IAP#$id: transport closed during enqueue")
                         break
                     }
                     if (pending.isNotEmpty()) continue
@@ -419,7 +419,7 @@ object WifiIap2Bridge {
             } catch (_: InterruptedException) {
                 // Normal generation teardown.
             } catch (error: Exception) {
-                HyperCarRepo.log("WIFI-IAP#$id: ${error.javaClass.simpleName}: ${error.message}")
+                CarCoreRepo.log("WIFI-IAP#$id: ${error.javaClass.simpleName}: ${error.message}")
             } finally {
                 bluetoothSampling?.cancel()
                 pbapSampling?.cancel()
@@ -429,7 +429,7 @@ object WifiIap2Bridge {
                 RustCoreBridge.nativeMarkWifiIap2Ready(id, protocol.outputGeneration, false)
                 protocol.end()
                 clearVehicle(this)
-                HyperCarRepo.log("WIFI-IAP#$id: END ${protocol.diagnosticSummary} native_queued_frames=$queuedFrames native_queued_bytes=$queuedBytes input_pending=${input.size}")
+                CarCoreRepo.log("WIFI-IAP#$id: END ${protocol.diagnosticSummary} native_queued_frames=$queuedFrames native_queued_bytes=$queuedBytes input_pending=${input.size}")
                 RustCoreBridge.nativeSetWifiIap2Phase(id, if (protocol.failed) "FAILED" else "STOPPED")
                 pending.clear()
                 input.clear()

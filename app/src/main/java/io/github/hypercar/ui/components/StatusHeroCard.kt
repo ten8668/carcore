@@ -298,11 +298,11 @@ private fun HeroHeadlineText(
     }
     var pauseTick by remember { mutableLongStateOf(0L) }
     val pauseRemaining = remember(link, autoConnectEnabled, manuallyPaused, pauseTick) {
-        io.github.hypercar.session.HyperCarRepo.automaticPauseRemaining
+        io.github.hypercar.session.CarCoreRepo.automaticPauseRemaining
     }
     LaunchedEffect(link is LinkState.Idle, autoConnectEnabled, manuallyPaused, pauseRemaining > 0) {
         if (link is LinkState.Idle && autoConnectEnabled && !manuallyPaused && pauseRemaining > 0) {
-            while (io.github.hypercar.session.HyperCarRepo.automaticPauseRemaining > 0) {
+            while (io.github.hypercar.session.CarCoreRepo.automaticPauseRemaining > 0) {
                 delay(30_000L)
                 pauseTick++
             }

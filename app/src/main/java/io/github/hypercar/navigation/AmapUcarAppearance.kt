@@ -9,7 +9,7 @@ import io.github.hypercar.carui.MapApps
 import io.github.hypercar.carui.MapLaunchSession
 import io.github.hypercar.carui.MapPreview
 import io.github.hypercar.carui.ReceiverUiState
-import io.github.hypercar.session.HyperCarRepo
+import io.github.hypercar.session.CarCoreRepo
 import io.github.hypercar.shizuku.ShellMutation
 import io.github.hypercar.shizuku.ShizukuTools
 import kotlinx.coroutines.CancellationException
@@ -181,7 +181,7 @@ internal object AmapUcarAppearance {
     private val state = AmapUcarAppearanceState()
     private val restore = AmapUcarRestore(scope, mutex, state, ShizukuTools.grantFlow, { ShizukuTools.currentGrant }, ::execSetting,
         readLive = ::readSetting) {
-        HyperCarRepo.log("AMAP-UCAR: 已恢复原 ucar_night_mode display=$it")
+        CarCoreRepo.log("AMAP-UCAR: 已恢复原 ucar_night_mode display=$it")
     }
     @Volatile private var active: Binding? = null
 
@@ -237,7 +237,7 @@ internal object AmapUcarAppearance {
                         )
                         if (wrote) {
                             val targetNight = desiredMapNight(ui, theme, sysNight)
-                            HyperCarRepo.log("AMAP-UCAR: ucar_night_mode=${if (targetNight == true) 1 else 0} night=$targetNight display=${binding.display.id}")
+                            CarCoreRepo.log("AMAP-UCAR: ucar_night_mode=${if (targetNight == true) 1 else 0} night=$targetNight display=${binding.display.id}")
                         }
                     }
                 }
@@ -270,7 +270,7 @@ internal object AmapUcarAppearance {
         val result = ShizukuTools.mutateSetting(command, current)
         if (result != ShellMutation.Succeeded) {
             val reason = if (result is ShellMutation.Uncertain) "结果待核对" else "未派发"
-            HyperCarRepo.log("AMAP-UCAR: 写入 $key=$value $reason")
+            CarCoreRepo.log("AMAP-UCAR: 写入 $key=$value $reason")
         }
         return result
     }

@@ -16,7 +16,7 @@ internal object Iap2MediaLibrary {
     }
 
     fun information(deviceName: String): Iap2Csm.Frame {
-        val name = deviceName.substringBefore('\u0000').take(128).ifBlank { "HyperCar" }
+        val name = deviceName.substringBefore('\u0000').take(128).ifBlank { "CarCore" }
         return Iap2Csm.Frame(0x4c01, Iap2Csm.group(0,
             Iap2Csm.string(0, name), Iap2Csm.string(1, identifier), Iap2Csm.u8(2, 0)))
     }

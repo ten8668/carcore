@@ -1,5 +1,5 @@
 @echo off
-rem HyperCar 本地出包（双击即可）：调用 tools\build-local.ps1
+rem CarCore 本地出包（双击即可）：调用 tools\build-local.ps1
 rem 需要先装好 D:\devtools 下的 JDK / Android SDK / Rust（见 tools\build-local.ps1 注释）
 setlocal
 pwsh -NoProfile -ExecutionPolicy Bypass -File "%~dp0build-local.ps1" %*

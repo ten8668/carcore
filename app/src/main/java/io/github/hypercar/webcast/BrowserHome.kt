@@ -14,7 +14,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.hypercar.R
 import io.github.hypercar.core.LinkState
-import io.github.hypercar.session.HyperCarRepo
+import io.github.hypercar.session.CarCoreRepo
 import io.github.hypercar.settings.ProjectionTarget
 import io.github.hypercar.shizuku.ShizukuState
 import io.github.hypercar.shizuku.ShizukuTools
@@ -73,7 +73,7 @@ internal fun BrowserHome(state: BrowserState) {
                         onClick = { selected?.let { BrowserProjectionService.start(context, it) } },
                         enabled = selected != null && authorization == ShizukuState.Ready, modifier = Modifier.fillMaxWidth())
                     CapsuleButton(stringResource(R.string.browser_leave),
-                        onClick = { HyperCarRepo.setProjectionTarget(context, ProjectionTarget.CarPlay) },
+                        onClick = { CarCoreRepo.setProjectionTarget(context, ProjectionTarget.CarPlay) },
                         modifier = Modifier.fillMaxWidth(), filled = false)
                 }
             }

@@ -5,7 +5,7 @@ import android.media.session.MediaController
 import android.media.session.PlaybackState
 import android.os.IBinder
 import android.os.SystemClock
-import io.github.hypercar.session.HyperCarRepo
+import io.github.hypercar.session.CarCoreRepo
 import io.github.hypercar.shizuku.ShizukuTools
 import io.github.hypercar.spike.IShortVideoKey
 import io.github.hypercar.spike.ISpikeShell
@@ -70,7 +70,7 @@ internal object ShortVideoKeys {
     class Request(scope: CoroutineScope, private val queue: Queue, private val context: Context,
                   private val expected: VideoPanel, private val next: Boolean, private val attempt: Long,
                   private val at: Long, private val connected: () -> Boolean) {
-        private val initial = HyperCarRepo.snapshots.value
+        private val initial = CarCoreRepo.snapshots.value
         val grant = ShizukuTools.currentGrant
         private val receiver = CarReceiverUi.state.value
         private val call = CarCallPopup.epoch()
@@ -88,7 +88,7 @@ internal object ShortVideoKeys {
 
         private fun owns(service: ISpikeShell) = service.asBinder() === SpikeShell.shortVideoService()?.asBinder()
         fun valid(): Boolean {
-            val live = HyperCarRepo.snapshots.value
+            val live = CarCoreRepo.snapshots.value
             return SystemClock.elapsedRealtime() - at in 0 until 1000 && connected() &&
                 grant === ShizukuTools.currentGrant && receiver.session == CarReceiverUi.state.value.session &&
                 call == CarCallPopup.epoch() && initial.pipeline.generation == live.pipeline.generation &&
@@ -97,7 +97,7 @@ internal object ShortVideoKeys {
 
         private fun allowed(): Boolean {
             val ui = CarReceiverUi.state.value
-            return initial.hasProjectedVideo(attempt) && HyperCarRepo.snapshots.value.hasProjectedVideo(attempt) &&
+            return initial.hasProjectedVideo(attempt) && CarCoreRepo.snapshots.value.hasProjectedVideo(attempt) &&
                 receiver.screenOwned != false && !receiver.limits.enabled &&
                 ui.screenOwned != false && !ui.limits.enabled && CarCallPopup.current(context) == null
         }
@@ -117,7 +117,7 @@ internal object ShortVideoKeys {
                             if (mirrored) return@runCatching "mirrored"
                             commit(service, proof, current)
                         }.getOrElse { "failed" }
-                        HyperCarRepo.log("VIDEO-KEY: host=self next=$next route=$result ageMs=${SystemClock.elapsedRealtime() - at}")
+                        CarCoreRepo.log("VIDEO-KEY: host=self next=$next route=$result ageMs=${SystemClock.elapsedRealtime() - at}")
                     }
                 }
             }

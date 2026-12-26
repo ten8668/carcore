@@ -13,7 +13,7 @@ import org.junit.Test
 class RememberedAirplayEndpointTest {
     @Test fun expiredCacheLeavesTheListenerAliveForFreshActivationAtTheSameAddress() = runTest {
         val target = AirplayTarget("192.168.1.1", 7000)
-        val remembered = HyperCarRepo.SelectedEndpoint.remembered("car", target.host, target.port)
+        val remembered = CarCoreRepo.SelectedEndpoint.remembered("car", target.host, target.port)
         assertFalse(remembered.endpoint.proactive) // The first cache attempt needs no invitation.
         var elapsed = 0L
         val invalidated = mutableListOf<AirplayTarget>()
@@ -28,9 +28,9 @@ class RememberedAirplayEndpointTest {
         assertEquals(listOf(target), invalidated)
         assertTrue(remembered.waitAfterDialFailure)
         // A real report on the same host/port is not the failed cache entry.
-        val report = HyperCarRepo.SelectedEndpoint(remembered.endpoint)
+        val report = CarCoreRepo.SelectedEndpoint(remembered.endpoint)
         assertFalse(report.waitAfterDialFailure)
-        assertTrue(HyperCarRepo.SelectedEndpoint(report.endpoint.copy(proactive = true)).waitAfterDialFailure)
+        assertTrue(CarCoreRepo.SelectedEndpoint(report.endpoint.copy(proactive = true)).waitAfterDialFailure)
         invited = true
         assertEquals(42, connector.connect(listOf(target), 8_000)?.socket)
     }
@@ -157,7 +157,7 @@ class RememberedAirplayEndpointTest {
         val cached = AirplayTarget("192.168.1.1", 17000)
         for (published in listOf(false, true)) for (port in listOf(cached.port, 7100)) {
             val source = Iap2EndpointGeneration()
-            val report = HyperCarRepo.SelectedEndpoint.remembered(null, cached.host, port).endpoint.copy(
+            val report = CarCoreRepo.SelectedEndpoint.remembered(null, cached.host, port).endpoint.copy(
                 ipAddresses = listOf("fe80::1%wlan0", cached.host), sourceGeneration = source,
                 requiresBoundAirplayRoute = true, airplayRouteBinding = io.github.hypercar.iap2.AirplayRouteBinding())
                 .verifiedAirplayEndpoint(null, 21) { true }!!

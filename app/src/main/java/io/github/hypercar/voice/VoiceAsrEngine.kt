@@ -34,7 +34,7 @@ internal class OpenAiCompatibleAsr(
     private val apiKey: String,
     private val model: String,
     private val language: String = "zh",
-    private val log: (String) -> Unit = io.github.hypercar.session.HyperCarRepo::log,
+    private val log: (String) -> Unit = io.github.hypercar.session.CarCoreRepo::log,
 ) : VoiceAsrEngine {
 
     override suspend fun transcribe(pcm16kMono: ShortArray): String = withContext(Dispatchers.IO) {
@@ -52,7 +52,7 @@ internal class OpenAiCompatibleAsr(
         val isDeepSeek = baseUrl.lowercase().contains("deepseek.com")
         val endpoint = normalizeTranscriptionsUrl(baseUrl)
         val effectiveModel = model.trim().ifBlank { if (isDeepSeek) "deepseek-asr" else "whisper-1" }
-        val boundary = "----HyperCarAsr${UUID.randomUUID().toString().replace("-", "")}"
+        val boundary = "----CarCoreAsr${UUID.randomUUID().toString().replace("-", "")}"
         val startedAt = System.nanoTime()
 
         val conn = (URL(endpoint).openConnection() as HttpURLConnection).apply {

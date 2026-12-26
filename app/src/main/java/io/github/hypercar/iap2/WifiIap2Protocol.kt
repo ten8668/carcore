@@ -16,7 +16,7 @@ internal class WifiIap2Protocol(
     private val nonce: (Int) -> ByteArray = { size -> ByteArray(size).also(SecureRandom()::nextBytes) },
     private val navigationEnabled: () -> Boolean = { false },
     private val navigationCue: () -> NavigationCue? = { null },
-    private val deviceName: String = "HyperCar",
+    private val deviceName: String = "CarCore",
     private val onMediaKey: (Int, Long, () -> Boolean) -> Unit = { _, _, _ -> },
     private val nowPlayingProvider: () -> Iap2NowPlaying = { Iap2NowPlaying() },
     instrumentEvent: (io.github.hypercar.session.InstrumentEvent) -> Unit = {},

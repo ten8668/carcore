@@ -12,9 +12,9 @@
 
 ## 高德车机版使用车机 GPS
 
-在手机「设置 → 车机界面」选择高德车机版后，可打开「向高德车机版发送车机 GPS 和轮速」。默认关闭。高德需支持后端融合。HyperCar 仅在该地图的自绘虚拟屏运行期间转发车机通过 iAP2 实际提供的信号，不写入 Android 系统定位，不修改高德权限。
+在手机「设置 → 车机界面」选择高德车机版后，可打开「向高德车机版发送车机 GPS 和轮速」。默认关闭。高德需支持后端融合。CarCore 仅在该地图的自绘虚拟屏运行期间转发车机通过 iAP2 实际提供的信号，不写入 Android 系统定位，不修改高德权限。
 
-车机提供 `PASCD` 时，HyperCar 按[高德 LocPulse 接口](https://a.amap.com/amapauto/static/bl/500/android/api/classcom_1_1autonavi_1_1gbl_1_1pos_1_1model_1_1_loc_pulse.html)将轮速从 m/s 换算为 km/h，倒车取负值。宝马 MGU22 固件 24.51.3 每 900 毫秒定时发送一批轮速，包内采样间隔可变。每批只转发最新一点，发送的 `interval` 取车机采样时间差。高德 9.5 内部会按调用到达时间重新计算间隔。GPS 失效时仍可发送有效轮速，不用 GPS 速度或手机传感器补点。日志中的 `AMAP-AUTO: wheel pulse AIDL TX` 表示轮速已发出，不能单凭这条日志确认高德已采用。`sampleDeltaMs` 是前后两次转发的采样点在车机上的时间差，`txDeltaMs` 是手机两次调用的时间差，单位均为毫秒。
+车机提供 `PASCD` 时，CarCore 按[高德 LocPulse 接口](https://a.amap.com/amapauto/static/bl/500/android/api/classcom_1_1autonavi_1_1gbl_1_1pos_1_1model_1_1_loc_pulse.html)将轮速从 m/s 换算为 km/h，倒车取负值。宝马 MGU22 固件 24.51.3 每 900 毫秒定时发送一批轮速，包内采样间隔可变。每批只转发最新一点，发送的 `interval` 取车机采样时间差。高德 9.5 内部会按调用到达时间重新计算间隔。GPS 失效时仍可发送有效轮速，不用 GPS 速度或手机传感器补点。日志中的 `AMAP-AUTO: wheel pulse AIDL TX` 表示轮速已发出，不能单凭这条日志确认高德已采用。`sampleDeltaMs` 是前后两次转发的采样点在车机上的时间差，`txDeltaMs` 是手机两次调用的时间差，单位均为毫秒。
 
 已在高德车机版 9.5.0.600013 上验证以下配置。车厂定制版可能优先读取自己的定位设置。如果车机版已启用后端融合，可跳过手动配置。
 
@@ -49,7 +49,7 @@
 
 用户希望手机高德也进入 CarWith 连接时的车机导航提示页，而不是普通地图。现有 MAP_PREVIEW/UCAR 参数只证明副屏布局可用，不能据此宣称已经接入手机端联动页；LinkSDK 导航数据订阅也不是 UCAR 车联宿主协议。
 
-对照本机高德 17.02.0.2010：UCarMapConnector 通过 kv6 查找 ucar.service.MAP_SERVICE，再经 jv6 验证宿主签名；服务连接后注册 IUCarMapCallback。CarWith 的对应宿主为 com.miui.carlink/com.ucar.map.service.UCarMapService，由 onCarConnect/onCarDisconnect 启停，本次自绘会话现场该组件为 disabled。HyperCar 目前没有这套宿主协议，普通应用自行声明同名 action 也不能证明可通过高德的宿主认证。以上是已发现的协议差异，尚未证明它就是手机提示页的唯一触发条件；不能通过启用 CarWith 的宿主、注入未验证 URI 或改 Intent 参数声称完成原生联动。尚未修改自绘模式的导航行为。
+对照本机高德 17.02.0.2010：UCarMapConnector 通过 kv6 查找 ucar.service.MAP_SERVICE，再经 jv6 验证宿主签名；服务连接后注册 IUCarMapCallback。CarWith 的对应宿主为 com.miui.carlink/com.ucar.map.service.UCarMapService，由 onCarConnect/onCarDisconnect 启停，本次自绘会话现场该组件为 disabled。CarCore 目前没有这套宿主协议，普通应用自行声明同名 action 也不能证明可通过高德的宿主认证。以上是已发现的协议差异，尚未证明它就是手机提示页的唯一触发条件；不能通过启用 CarWith 的宿主、注入未验证 URI 或改 Intent 参数声称完成原生联动。尚未修改自绘模式的导航行为。
 
 ## 返回主页按钮
 

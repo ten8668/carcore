@@ -89,7 +89,7 @@ import io.github.hypercar.headunit.displayText
 import io.github.hypercar.core.SessionSnapshot
 import io.github.hypercar.perm.AppPermissions
 import io.github.hypercar.perm.PermGroup
-import io.github.hypercar.session.HyperCarRepo
+import io.github.hypercar.session.CarCoreRepo
 import io.github.hypercar.session.StartupRequirements
 import io.github.hypercar.settings.SettingsRevision
 import io.github.hypercar.settings.SettingsStore
@@ -109,8 +109,8 @@ import io.github.hypercar.ui.theme.AmberWarning
 import io.github.hypercar.ui.theme.CoralError
 import io.github.hypercar.ui.theme.DeepSpace
 import io.github.hypercar.ui.theme.ElectricCyan
-import io.github.hypercar.ui.theme.HyperCarBackground
-import io.github.hypercar.ui.theme.HyperCarTheme
+import io.github.hypercar.ui.theme.CarCoreBackground
+import io.github.hypercar.ui.theme.CarCoreTheme
 import io.github.hypercar.ui.theme.MintGreen
 import io.github.hypercar.ui.components.GlassLighting
 import io.github.hypercar.ui.components.LiquidGlassNavBar
@@ -195,7 +195,7 @@ class MainActivity : ComponentActivity() {
                 .putExtra(BluetoothAdapter.EXTRA_DISCOVERABLE_DURATION, request.state.durationSeconds))
             request.state.notePromptLaunched()
         }.onFailure {
-            HyperCarRepo.log("BT-DISCOVERY: 系统可发现确认无法启动：${it.javaClass.simpleName}")
+            CarCoreRepo.log("BT-DISCOVERY: 系统可发现确认无法启动：${it.javaClass.simpleName}")
             finishDiscoverability(request, null)
         }
     }
@@ -248,7 +248,7 @@ class MainActivity : ComponentActivity() {
         }
         setContent {
             val themeMode = remember(SettingsRevision.value) { SettingsStore.appThemeMode }
-            HyperCarTheme(mode = themeMode) {
+            CarCoreTheme(mode = themeMode) {
                 val dark = io.github.hypercar.ui.theme.LocalAppPalette.current.dark
                 SideEffect {
                     window.statusBarColor = android.graphics.Color.TRANSPARENT
@@ -260,7 +260,7 @@ class MainActivity : ComponentActivity() {
                 }
                 MainContent(
                     projectionHomeRequest = projectionHomeRequest.intValue,
-                    onStart = { HyperCarRepo.connect(applicationContext, systemPrompt) },
+                    onStart = { CarCoreRepo.connect(applicationContext, systemPrompt) },
                     systemPrompt = systemPrompt,
                 )
             }
@@ -280,8 +280,8 @@ private fun MainContent(projectionHomeRequest: Int, onStart: () -> Unit, systemP
     val context = LocalContext.current
     LocalConfiguration.current // The activity handles locale changes without recreation.
     val rawCarLink by remember {
-        HyperCarRepo.snapshots.map { it.link }.distinctUntilChanged()
-    }.collectAsStateWithLifecycle(initialValue = HyperCarRepo.snapshots.value.link)
+        CarCoreRepo.snapshots.map { it.link }.distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialValue = CarCoreRepo.snapshots.value.link)
     val connected = rawCarLink as? LinkState.Connected
     val profileId = connected?.fallbackProfileId
     val nameProfile = remember(profileId, SettingsRevision.value) {
@@ -336,11 +336,11 @@ private fun MainContent(projectionHomeRequest: Int, onStart: () -> Unit, systemP
         }
     }
     LaunchedEffect(startup) {
-        HyperCarRepo.refreshSystemState()
+        CarCoreRepo.refreshSystemState()
     }
     LaunchedEffect(startup.automaticReady) {
         if (SettingsStore.autoConnect) {
-            HyperCarRepo.startAutomaticListening(context)
+            CarCoreRepo.startAutomaticListening(context)
         }
     }
     DisposableEffect(lifecycleOwner) {
@@ -360,7 +360,7 @@ private fun MainContent(projectionHomeRequest: Int, onStart: () -> Unit, systemP
     ) {
         permVersion++
         // 降级模式的连接预检也依赖这些权限，结果回来后刷新 Repo 快照
-        HyperCarRepo.onDegradedPermissionResult()
+        CarCoreRepo.onDegradedPermissionResult()
     }
 
     // 首启自动申请一次权限：HyperOS 对侧载应用默认拒绝通知等，
@@ -409,7 +409,7 @@ private fun MainContent(projectionHomeRequest: Int, onStart: () -> Unit, systemP
                     drawLayer(backdropLayer)
                 },
         ) {
-            HyperCarBackground()
+            CarCoreBackground()
             GlassLighting {
                 CompositionLocalProvider(LocalFloatingNavBarClearance provides navBarClearance) {
                     Scaffold(
@@ -439,7 +439,7 @@ private fun MainContent(projectionHomeRequest: Int, onStart: () -> Unit, systemP
                                             onStart = onStart,
                                             systemPrompt = systemPrompt,
                                             onRequestDegradedPermission = {
-                                                permissionLauncher.launch(HyperCarRepo.degradedPermissionsToRequest())
+                                                permissionLauncher.launch(CarCoreRepo.degradedPermissionsToRequest())
                                             },
                                             permissions = permissions,
                                             locationServiceOn = locationServiceOn,
@@ -506,7 +506,7 @@ private fun CarHomeTab(
     onOpenShizukuSettings: () -> Unit,
 ) {
     val context = LocalContext.current
-    val session by HyperCarRepo.snapshots.collectAsStateWithLifecycle()
+    val session by CarCoreRepo.snapshots.collectAsStateWithLifecycle()
     val connected = session.link as? LinkState.Connected
     val profileId = connected?.fallbackProfileId
     val nameProfile = remember(profileId, SettingsRevision.value) {
@@ -526,8 +526,8 @@ private fun CarHomeTab(
         onStart = onStart,
         onMakeDiscoverable = discoveryOffer?.takeIf { it.attempt == visibleConnectionAttempt }
             ?.let { offer -> { offer.choose(systemPrompt) } },
-        onStop = { HyperCarRepo.disconnect(visibleConnectionAttempt) },
-        onToggleAutoConnect = { HyperCarRepo.setAutoConnect(context, it) },
+        onStop = { CarCoreRepo.disconnect(visibleConnectionAttempt) },
+        onToggleAutoConnect = { CarCoreRepo.setAutoConnect(context, it) },
         onRequestDegradedPermission = onRequestDegradedPermission,
         permissions = permissions,
         locationServiceOn = locationServiceOn,
@@ -550,11 +550,11 @@ private data class DiagnosticsSnapshotSlice(
 @Composable
 private fun DiagnosticsTab() {
     val slice by remember {
-        HyperCarRepo.snapshots
+        CarCoreRepo.snapshots
             .map { DiagnosticsSnapshotSlice(it.recentLogs, it.lastLogId, it.logRecording, it.lastExportPath) }
             .distinctUntilChanged()
     }.collectAsStateWithLifecycle(
-        initialValue = HyperCarRepo.snapshots.value.let {
+        initialValue = CarCoreRepo.snapshots.value.let {
             DiagnosticsSnapshotSlice(it.recentLogs, it.lastLogId, it.logRecording, it.lastExportPath)
         },
     )
@@ -563,14 +563,14 @@ private fun DiagnosticsTab() {
         lastLogId = slice.lastLogId,
         recording = slice.logRecording,
         lastExportPath = slice.lastExportPath,
-        onToggleRecording = { HyperCarRepo.setLogRecording(it) },
-        onClearLogs = { HyperCarRepo.clearLogs() },
-        onExport = { HyperCarRepo.exportLogs() },
+        onToggleRecording = { CarCoreRepo.setLogRecording(it) },
+        onClearLogs = { CarCoreRepo.clearLogs() },
+        onExport = { CarCoreRepo.exportLogs() },
     )
 }
 
 /**
- * 顶部窄条：连接态色点 + HyperCar 字标 + 车名缩写。
+ * 顶部窄条：连接态色点 + CarCore 字标 + 车名缩写。
  */
 @Composable
 private fun StatusStrip(link: LinkState, modifier: Modifier = Modifier) {
@@ -626,7 +626,7 @@ private fun StatusStrip(link: LinkState, modifier: Modifier = Modifier) {
         )
         Spacer(modifier = Modifier.width(10.dp))
         Text(
-            text = "HyperCar",
+            text = "CarCore",
             style = MaterialTheme.typography.titleSmall.copy(
                 letterSpacing = 2.sp,
                 fontFamily = FontFamily.Monospace,

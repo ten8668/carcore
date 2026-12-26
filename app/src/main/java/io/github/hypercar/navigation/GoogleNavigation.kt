@@ -9,7 +9,7 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.TextView
 import io.github.hypercar.carui.MapProvider
-import io.github.hypercar.session.HyperCarRepo
+import io.github.hypercar.session.CarCoreRepo
 
 /** HUD-only input from Google Maps' ongoing navigation notification. */
 internal object GoogleNavigation {
@@ -28,7 +28,7 @@ internal object GoogleNavigation {
         update(context, item, store.generation(), fromSnapshot = false)
 
     private fun update(context: Context, item: StatusBarNotification, generation: Long, fromSnapshot: Boolean) {
-        if (item.packageName != packageName || !HyperCarRepo.googleHudNavigationAllowed) return
+        if (item.packageName != packageName || !CarCoreRepo.googleHudNavigationAllowed) return
         val notification = item.notification
         if (notification.flags and Notification.FLAG_GROUP_SUMMARY != 0) return
         val age = System.currentTimeMillis() - item.postTime
@@ -43,7 +43,7 @@ internal object GoogleNavigation {
         } else null
         val now = SystemClock.elapsedRealtime()
         HudSourceWrites.publish {
-            if (!HyperCarRepo.googleHudNavigationAllowed || generation != store.generation()) return@publish
+            if (!CarCoreRepo.googleHudNavigationAllowed || generation != store.generation()) return@publish
             if (cue == null) store.remove(item.key, item.postTime, now)
             else if (!fromSnapshot || !store.restoreActiveNotification(generation, item.key, cue, item.postTime, now)) {
                 store.put(generation, item.key, cue, now - age, item.postTime)

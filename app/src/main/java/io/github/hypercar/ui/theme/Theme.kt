@@ -77,7 +77,7 @@ val LocalGradients = staticCompositionLocalOf { gradientsFor(DarkAppPalette) }
 val LocalGlass = staticCompositionLocalOf { glassFor(DarkAppPalette) }
 
 @Composable
-fun HyperCarTheme(
+fun CarCoreTheme(
     mode: AppThemeMode = AppThemeMode.System,
     content: @Composable () -> Unit,
 ) {
@@ -127,12 +127,12 @@ fun HyperCarTheme(
         LocalGradients provides gradients,
         LocalGlass provides glass,
     ) {
-        MaterialTheme(colorScheme = colorScheme, typography = HyperCarTypography, content = content)
+        MaterialTheme(colorScheme = colorScheme, typography = CarCoreTypography, content = content)
     }
 }
 
 @Composable
-fun HyperCarBackground(modifier: Modifier = Modifier) {
+fun CarCoreBackground(modifier: Modifier = Modifier) {
     val base = LocalGradients.current.screenBase
     val p = LocalAppPalette.current
     Box(

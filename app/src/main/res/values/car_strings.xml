@@ -44,7 +44,7 @@
     <string name="car_play">Play</string>
     <string name="car_next_track">Next track</string>
     <string name="car_play_on_phone">Play music on your phone to control it here</string>
-    <string name="car_grant_notification_access">Enable notification access in HyperCar settings on your phone</string>
+    <string name="car_grant_notification_access">Enable notification access in CarCore settings on your phone</string>
     <string name="car_choose_app">Choose app</string>
     <string name="car_no_music_sources">No music apps available</string>
     <string name="car_apps">Apps</string>
@@ -128,10 +128,10 @@
     <string name="car_speech_android_13">External audio recognition requires Android 13 or later</string>
     <string name="car_speech_no_service">Install or enable a compatible speech recognition service</string>
     <string name="car_speech_select_service">Choose a default speech recognizer in system settings</string>
-    <string name="car_speech_mic_permission">Grant HyperCar microphone access, then try again</string>
+    <string name="car_speech_mic_permission">Grant CarCore microphone access, then try again</string>
     <string name="car_speech_invalid_text">The recognized text is empty or too long</string>
     <string name="car_speech_xiaoai_unavailable">XiaoAI text input is unavailable</string>
-    <string name="car_speech_xiaoai_permission">HyperCar lacks the permission required for XiaoAI text input</string>
+    <string name="car_speech_xiaoai_permission">CarCore lacks the permission required for XiaoAI text input</string>
     <string name="car_speech_sent">Sent to XiaoAI. Check the result on your phone.</string>
     <string name="car_speech_send_failed">Could not open XiaoAI text input</string>
     <string name="car_speech_found">Recognizer found. Use of external audio is unverified.</string>
@@ -165,7 +165,7 @@
     <string name="car_projection_landscape_failed">Could not open the app in landscape on the head unit</string>
     <string name="car_map_loading">Opening map…</string>
     <string name="car_map_opening">Opening %1$s…</string>
-    <string name="car_map_shizuku_failed">Could not connect to Shizuku. Check that it is running and HyperCar has access.</string>
+    <string name="car_map_shizuku_failed">Could not connect to Shizuku. Check that it is running and CarCore has access.</string>
     <string name="car_map_fullscreen">Full-screen map</string>
     <string name="car_map_source_changed">Map provider changed</string>
     <string name="car_map_layout_error">Could not switch the map layout</string>

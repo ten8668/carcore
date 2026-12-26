@@ -1,7 +1,7 @@
 package io.github.hypercar.carui
 
 import android.os.SystemClock
-import io.github.hypercar.session.HyperCarRepo
+import io.github.hypercar.session.CarCoreRepo
 import io.github.hypercar.shizuku.ShizukuTools
 import io.github.hypercar.spike.SpikeShell
 import kotlinx.coroutines.CoroutineScope
@@ -21,16 +21,16 @@ internal class MapImeDiagnostics(private val mapDisplay: Int) {
     init {
         scope.launch {
             for (started in taps) {
-                if (!HyperCarRepo.logRecording) continue
+                if (!CarCoreRepo.logRecording) continue
                 val policy = SpikeShell.readDisplayImePolicy(mapDisplay)
                 var lastTap = started
                 var sample = 0
                 do {
                     val dump = ShizukuTools.exec(DUMP, timeoutMs = 7_000)
-                    if (!isActive || !HyperCarRepo.logRecording) break
+                    if (!isActive || !CarCoreRepo.logRecording) break
                     val snapshot = MapImeSnapshot.parse(mapDisplay, dump.out)
                     val now = SystemClock.elapsedRealtime()
-                    HyperCarRepo.log("MAP-IME: tap=$started sample=$sample elapsedMs=${now - started} " +
+                    CarCoreRepo.log("MAP-IME: tap=$started sample=$sample elapsedMs=${now - started} " +
                         "mapDisplay=$mapDisplay imePolicy=$policy ${snapshot.summary}")
                     lastTap = taps.tryReceive().getOrNull() ?: lastTap
                     sample++
@@ -38,13 +38,13 @@ internal class MapImeDiagnostics(private val mapDisplay: Int) {
                     val idleMs = now - lastTap
                     if (idleMs >= 5_000 || (sample >= 2 && snapshot.visible && idleMs >= 1_000)) break
                     delay(1_000)
-                } while (isActive && HyperCarRepo.logRecording)
+                } while (isActive && CarCoreRepo.logRecording)
             }
         }
     }
 
     fun tap() {
-        if (HyperCarRepo.logRecording) taps.trySend(SystemClock.elapsedRealtime())
+        if (CarCoreRepo.logRecording) taps.trySend(SystemClock.elapsedRealtime())
     }
 
     fun close() {

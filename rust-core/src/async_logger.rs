@@ -16,7 +16,7 @@ use std::{
 };
 
 const CAPACITY: usize = 256;
-const TAG: &str = "HyperCar-Core";
+const TAG: &str = "CarCore-Core";
 
 static SINK: OnceLock<android_logger::AndroidLogger> = OnceLock::new();
 static QUEUE: OnceCell<Option<Queue>> = OnceCell::new();

@@ -15,7 +15,7 @@ import io.github.hypercar.carui.CarUiCaster
 import io.github.hypercar.carui.MusicBridge
 import io.github.hypercar.carui.MusicNotificationListener
 import io.github.hypercar.core.LinkState
-import io.github.hypercar.session.HyperCarRepo
+import io.github.hypercar.session.CarCoreRepo
 import io.github.hypercar.shizuku.ShizukuState
 import io.github.hypercar.shizuku.ShizukuTools
 import io.github.hypercar.ui.MainActivity
@@ -79,7 +79,7 @@ class BrowserProjectionService : Service() {
                 // Explicit stop or service destruction.
             } catch (e: Exception) {
                 failure = if (!ShizukuTools.isReady) R.string.browser_permission else R.string.browser_failed
-                HyperCarRepo.log("WEBCAST: stopped (${e.javaClass.simpleName})")
+                CarCoreRepo.log("WEBCAST: stopped (${e.javaClass.simpleName})")
             } finally {
                 mutable.update { if (it.run == id) BrowserState(error = failure) else it }
                 worker = null
@@ -153,7 +153,7 @@ private class BrowserSession(
     suspend fun run() {
         val grant = checkNotNull(ShizukuTools.verifyGrant())
         check(host in BrowserAccess.addresses())
-        check(HyperCarRepo.claimBrowserSource(this))
+        check(CarCoreRepo.claimBrowserSource(this))
         try {
             val access = BrowserAccess(host, 8443)
             val tls = BrowserTls.create(host)
@@ -163,7 +163,7 @@ private class BrowserSession(
             hub.onNeedsKeyframe = ::requestFrame
             hub.setAudioMode(BrowserAudioEncoder.AudioMode.OPUS_96)
             hub.start(access.port, ::asset, this, access = access, tls = tls)
-            HyperCarRepo.log("WEBCAST: HTTPS ready")
+            CarCoreRepo.log("WEBCAST: HTTPS ready")
             coroutineScope {
                 launch {
                     ShizukuTools.status.first { it != ShizukuState.Ready }
@@ -213,9 +213,9 @@ private class BrowserSession(
                             hub.stop()
                         }
                     } finally {
-                        HyperCarRepo.releaseBrowserSource(this@BrowserSession)
+                        CarCoreRepo.releaseBrowserSource(this@BrowserSession)
                     }
-                    HyperCarRepo.log("WEBCAST: closed")
+                    CarCoreRepo.log("WEBCAST: closed")
                 }
             }
         }

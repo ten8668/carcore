@@ -32,7 +32,7 @@ import androidx.compose.ui.unit.dp
 import io.github.hypercar.core.localizedStatus
 import io.github.hypercar.ui.components.AdaptiveChoiceGroup
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.github.hypercar.session.HyperCarRepo
+import io.github.hypercar.session.CarCoreRepo
 import io.github.hypercar.settings.ProjectionTarget
 import io.github.hypercar.settings.SettingsRevision
 import io.github.hypercar.settings.SettingsStore
@@ -63,7 +63,7 @@ private fun ProjectionTargetControl(target: ProjectionTarget, selected: Boolean,
                 style = MaterialTheme.typography.bodySmall)
             else -> CapsuleButton(
                 stringResource(R.string.phone_use, target.label.localizedStatus()),
-                onClick = { HyperCarRepo.setProjectionTarget(context, target) },
+                onClick = { CarCoreRepo.setProjectionTarget(context, target) },
                 modifier = Modifier.fillMaxWidth(),
             )
         }

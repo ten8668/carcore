@@ -1,10 +1,10 @@
 package io.github.hypercar.spike
 
-import io.github.hypercar.session.HyperCarRepo
+import io.github.hypercar.session.CarCoreRepo
 
 /** Production encoder/shell diagnostics use the repository's single log buffer. */
 object SpikeReport {
-    fun add(msg: String) = HyperCarRepo.log("SPIKE: $msg")
+    fun add(msg: String) = CarCoreRepo.log("SPIKE: $msg")
     fun add(tag: String, msg: String) = add("[$tag] $msg")
 
     fun stats(values: LongArray): String {

@@ -1,4 +1,4 @@
-"""Read a HyperCar phone log and correlate MGU screen and Wi-Fi iAP2 startup."""
+"""Read a CarCore phone log and correlate MGU screen and Wi-Fi iAP2 startup."""
 
 import argparse
 from dataclasses import dataclass, field
@@ -39,7 +39,7 @@ class Session:
 def sessions(lines):
     current = None
     for number, line in enumerate(lines, 1):
-        if line.strip() == "===== HyperCar 启动 =====":
+        if line.strip() == "===== CarCore 启动 =====":
             if current:
                 yield current
             current = None
@@ -185,7 +185,7 @@ def describe(session):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("log", type=Path, help="手机导出的 HyperCar 文本日志")
+    parser.add_argument("log", type=Path, help="手机导出的 CarCore 文本日志")
     parser.add_argument("--start", help="按控制连接开始时间前缀选择，如 18:11:04，可用于其他接收端对照")
     args = parser.parse_args()
     count = 0

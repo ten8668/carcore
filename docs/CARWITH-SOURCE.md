@@ -13,9 +13,9 @@
 | CTRL | 9340 | 触摸与硬键 |
 | DATA | 9440 | CarWith附加数据 |
 
-HyperCar 以车机角色主动拨本机端口，CMD/CTRL/DATA用8字节头，媒体用12字节头。一轮拥有七个socket，部分失败清理本轮再重连。不能把“入口启动请求已发送”当成七通道就绪。
+CarCore 以车机角色主动拨本机端口，CMD/CTRL/DATA用8字节头，媒体用12字节头。一轮拥有七个socket，部分失败清理本轮再重连。不能把“入口启动请求已发送”当成七通道就绪。
 
-挑战认证、通道准入和加密准备是不同门槛；通过后才发送视频START。选择小米 CarWith 且启用投屏音频时，HyperCar 声明 CONTENT_ENCRYPTION=1 和 VOICE_MIC=0。实际录音源由 CarWith 自己的麦克风设置和录音状态决定。触摸及语音硬键共用CTRL串行加密写入，不跨线程直接拼写socket。
+挑战认证、通道准入和加密准备是不同门槛；通过后才发送视频START。选择小米 CarWith 且启用投屏音频时，CarCore 声明 CONTENT_ENCRYPTION=1 和 VOICE_MIC=0。实际录音源由 CarWith 自己的麦克风设置和录音状态决定。触摸及语音硬键共用CTRL串行加密写入，不跨线程直接拼写socket。
 
 CarWith 菜单「返回车机」在已启动的 CMD 会话发 0x10021（GO_TO_DESKTOP），由本轮 AirPlay 控制通道发 POST /command（requestUI）。可按 CARWITH-UI 的入队结果和 AIRPLAY 的应答核对，屏幕是否切换仍需在车机上确认。
 
@@ -35,7 +35,7 @@ Car+、CarWith 和系统 CarLife+ 共用「画面与声音 → 强制铺满全�
 
 开启后仅在车机允许的区域内铺满，画面可能被拉伸。原本可直通且尺寸已覆盖屏幕、宽高比相符的画面不会因开关额外缩放。触摸映射跟随实际发出的画面。普通全屏转码失败后用源关键帧恢复直通。车机要求限定区域合成时仍遵守显示边界，合成失败按原策略重试，不能安全显示时不发送未经合成的画面。可对照 `CARWITH-SIZE` 和 `CARWITH-TRANSCODE` 日志核实源尺寸、输出尺寸和回退原因。
 
-在外部投屏的主屏安全区适配中，HyperCar 根据当前 `viewArea` 内的 `safeArea` 判断是否需要避让异形边缘。左右或上下两侧的留边相差超过 10 像素时，即使车机允许在安全区外绘制，或手机开启了强制铺满，也会将完整画面按比例居中放入安全区。视区外的车机工具栏不参与判断。缺少有效安全区声明时沿用原有策略。
+在外部投屏的主屏安全区适配中，CarCore 根据当前 `viewArea` 内的 `safeArea` 判断是否需要避让异形边缘。左右或上下两侧的留边相差超过 10 像素时，即使车机允许在安全区外绘制，或手机开启了强制铺满，也会将完整画面按比例居中放入安全区。视区外的车机工具栏不参与判断。缺少有效安全区声明时沿用原有策略。
 
 排查时可对照 `VIEW-AREA: external fit-only` 中的视区和安全区，以及 `CARWITH-VIEWPORT` 中实际写出的画面位置。触摸按已写出的画面反向映射，留白区域不响应点击。
 
@@ -45,7 +45,7 @@ Car+、CarWith 和系统 CarLife+ 共用「画面与声音 → 强制铺满全�
 
 在小米 CarWith 的「主题深浅色切换」里选择「跟随车机系统自动切换」。选择跟随时间、固定浅色或固定深色时，CarWith 保留自己的设置。
 
-HyperCar 优先使用车机主屏的 `uiAppearanceMode` 和 `uiAppearanceUpdate`，没有主屏外观时使用整车 `nightMode` 和 `setNightMode`。地图专用外观和仪表信号不改变主屏主题。没有有效信号时不指定颜色。
+CarCore 优先使用车机主屏的 `uiAppearanceMode` 和 `uiAppearanceUpdate`，没有主屏外观时使用整车 `nightMode` 和 `setNightMode`。地图专用外观和仪表信号不改变主屏主题。没有有效信号时不指定颜色。
 
 CMD 在视频 START 后发送 `0x18078`，字段 1 为白天 0、夜间 1。同一连接仅在颜色变化时更新，CMD 重连后补发当前值。日志 `CARLIFE-THEME: TX` 表示已写出命令，实际显示还取决于手机端。此功能不向 Car+ 发送主题命令。
 
@@ -99,6 +99,6 @@ VR 写入任务等待结束标记期间发生重启时，只能取走当前轮�
 - `usePhoneVr`选择混合模式使用的小爱/手机助手还是CarLife自身引擎；它不是“使用手机麦克风”。若未处于相应语音会话或提示音尚未结束，收到的PCM不会沿上述分支进入CarWith队列。
 - 实际麦克风由CarWith `o1.a.d → e2.a.p`决定，结果true选 `ae.k/NativeRecorder`，false选 `ae.j/HuMicRecorder`。`e2.a.u`还读取私有偏好 `ucar_settings_data_bg/carlife_is_use_phone_mic`（NONE/TRUE/FALSE三态）以及内部回调查询 `carlife_vr_use_phone_mic → is_use_phone_mic`、`carlife_vr_hu_wake_up_enable → hu_wake_up_enable`。CarLife返回值又受VOICE_MIC和用户麦克风开关/车型名单影响。故VOICE_MIC=0只是输入声明，不能直接当成HuMicRecorder已启用的回执。
 
-`HuMicRecorder.startRecording`还调用 `setVoiceAssistantActive(true)` 与 `startAssistantRecorder(true)`；后者经内部CarLife混合回调产生语音状态请求。CarLife `sendStartRecogMsgToVehicle`先确保读音频线程运行，再发CMD 0x10024；结束0x10023。当前HyperCar按这两条控制收音的方向正确。应按以下分界核实现场：VR_START写出 → 小爱会话/提示音结束 → 收到10024 → 107认证RTP/解码PCM → 加密VR写出 → CarlifeAudio收到字节 → HuMicRecorder实际读取 → ASR结果；任何前一阶段成功都不能替代后续阶段。
+`HuMicRecorder.startRecording`还调用 `setVoiceAssistantActive(true)` 与 `startAssistantRecorder(true)`；后者经内部CarLife混合回调产生语音状态请求。CarLife `sendStartRecogMsgToVehicle`先确保读音频线程运行，再发CMD 0x10024；结束0x10023。当前CarCore按这两条控制收音的方向正确。应按以下分界核实现场：VR_START写出 → 小爱会话/提示音结束 → 收到10024 → 107认证RTP/解码PCM → 加密VR写出 → CarlifeAudio收到字节 → HuMicRecorder实际读取 → ASR结果；任何前一阶段成功都不能替代后续阶段。
 
 该版本的 DataBusService 没有向第三方导出。导出的 VoiceService 具有文件评测入口，普通后台启动尝试被系统拒绝。当前实时收音走已认证的 VR 通道。

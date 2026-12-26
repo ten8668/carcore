@@ -22,7 +22,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 
-/** Local-only Wi-Fi request owned by HyperCar. Never save/connect a system-wide internet network.
+/** Local-only Wi-Fi request owned by CarCore. Never save/connect a system-wide internet network.
  * Shizuku may enable Wi-Fi and select this app's matching request.
  * The NetworkCallback stays alive for the complete CarPlay session. */
 class WifiJoiner(
@@ -176,7 +176,7 @@ class WifiJoiner(
         if (ShizukuTools.isReady) withContext(Dispatchers.IO) {
             if (!isWifiEnabled()) ShizukuTools.exec("cmd wifi set-wifi-enabled enabled")
         }
-        Log.i(TAG, "申请 HyperCar 专用局域网；不保存系统热点，不接管其它 App 默认网络")
+        Log.i(TAG, "申请 CarCore 专用局域网；不保存系统热点，不接管其它 App 默认网络")
         // Scan hints help ROMs that abandon SSID-only scans. They are optional evidence,
         // not proof that every SSID-only failure has the same cause.
         val declaredFrequency = CarWifiJoinPolicy.frequency(channel)

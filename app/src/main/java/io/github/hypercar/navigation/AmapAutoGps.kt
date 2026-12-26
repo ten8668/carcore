@@ -13,7 +13,7 @@ import io.github.hypercar.carui.CarUiSettings
 import io.github.hypercar.carui.MapProvider
 import io.github.hypercar.iap2.Iap2VehicleLocation
 import io.github.hypercar.iap2.WifiIap2Bridge
-import io.github.hypercar.session.HyperCarRepo
+import io.github.hypercar.session.CarCoreRepo
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -110,7 +110,7 @@ internal class AmapAutoGps(
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    if (enabled()) HyperCarRepo.log("AMAP-AUTO: GPS AIDL unavailable ${e.javaClass.simpleName}")
+                    if (enabled()) CarCoreRepo.log("AMAP-AUTO: GPS AIDL unavailable ${e.javaClass.simpleName}")
                 }
                 delay(10_000)
             }
@@ -159,7 +159,7 @@ internal class AmapAutoGps(
                     { enabled() && WifiIap2Bridge.ownsWheelSpeed(owner, it) }) { payload, interval, txDelta ->
                     setter.setString(0x40000010, payload)
                     if (++count == 1 || count % 60 == 0) {
-                        HyperCarRepo.log("AMAP-AUTO: wheel pulse AIDL TX count=$count " +
+                        CarCoreRepo.log("AMAP-AUTO: wheel pulse AIDL TX count=$count " +
                             "sampleDeltaMs=$interval txDeltaMs=$txDelta owner=$owner")
                     }
                 }
@@ -167,13 +167,13 @@ internal class AmapAutoGps(
                 throw e
             } catch (e: Exception) {
                 // A vendor build rejecting pulse input must not interrupt GPS on the same binder.
-                if (enabled()) HyperCarRepo.log("AMAP-AUTO: wheel pulse unavailable ${e.javaClass.simpleName}")
+                if (enabled()) CarCoreRepo.log("AMAP-AUTO: wheel pulse unavailable ${e.javaClass.simpleName}")
             }
         }
         var sent = 0
         gate.forward(fixes, ::now, { enabled() && WifiIap2Bridge.ownsLocation(owner, it) }) { payload ->
             setter.setString(0x4000000D, payload)
-            if (++sent == 1 || sent % 60 == 0) HyperCarRepo.log("AMAP-AUTO: GPS AIDL TX count=$sent owner=$owner")
+            if (++sent == 1 || sent % 60 == 0) CarCoreRepo.log("AMAP-AUTO: GPS AIDL TX count=$sent owner=$owner")
         }
     }
 }

@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.asStateFlow
  * 本轮 iAP2 会话的**对端车机**（蓝牙地址 + 名称）。
  *
  * 为什么需要：`AutoStart` 的 ACL 广播可能没被收到（App 是用户手动点「连接」拉起来的，
- * 或进程被冷启动时车机 ACL 早已建立）。这时 [io.github.hypercar.session.HyperCarRepo]
+ * 或进程被冷启动时车机 ACL 早已建立）。这时 [io.github.hypercar.session.CarCoreRepo]
  * 里的 `aclCarMac` 是空的，而"已配对车机"记录需要车机 MAC 才能和蓝牙列表对上——
  * 于是从 iAP2 socket 的 `remoteDevice` 直接取（入站 accept / 出站 connect 两侧都行）。
  */

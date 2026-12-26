@@ -4,7 +4,7 @@
 `amineross/showcase@34980e930a0b3245ffb6b49f22187630dac525ab`.
 The fixture records the SHA256 of `source/vendor/monocypher/monocypher.c`.
 
-Generation was independent of HyperCar's Rust HKDF, AEAD, and packet builders:
+Generation was independent of CarCore's Rust HKDF, AEAD, and packet builders:
 
 1. Python stdlib `hmac` + `hashlib.sha512`: shared secret is bytes 0..31,
    streamConnectionID is decimal 1234567890123456. HKDF extract uses

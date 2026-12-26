@@ -64,7 +64,7 @@ private fun String.exactStatus(strings: StatusStrings): String? {
         "开启手机蓝牙" -> R.string.status_enable_bt
         "开启手机 Wi-Fi" -> R.string.status_enable_wifi
         "开启系统定位服务" -> R.string.status_enable_location
-        "安装、启动 Shizuku 并授权 HyperCar" -> R.string.status_enable_shizuku
+        "安装、启动 Shizuku 并授权 CarCore" -> R.string.status_enable_shizuku
         "安装并启用系统 CarWith 或 Car+" -> R.string.status_enable_carwith
         "本轮车联启动入口已不可用" -> R.string.status_vehicle_projection_entry_unavailable
         "选择车机画面来源" -> R.string.status_source

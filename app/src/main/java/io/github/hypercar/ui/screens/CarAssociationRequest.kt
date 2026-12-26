@@ -17,7 +17,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import io.github.hypercar.autowake.CarCompanionWake
 import io.github.hypercar.core.localizedStatus
-import io.github.hypercar.session.HyperCarRepo
+import io.github.hypercar.session.CarCoreRepo
 import io.github.hypercar.settings.SettingsRevision
 import kotlinx.coroutines.delay
 
@@ -42,7 +42,7 @@ internal fun rememberCarSelection(): (String?, String?) -> Unit {
         else -> message.localizedStatus(context)
     }
     fun report(message: String) {
-        HyperCarRepo.log("COMPANION: $message")
+        CarCoreRepo.log("COMPANION: $message")
         Toast.makeText(context, displayMessage(message), Toast.LENGTH_LONG).show()
     }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) {
@@ -67,11 +67,11 @@ internal fun rememberCarSelection(): (String?, String?) -> Unit {
             dialogOpen = false
             CarCompanionWake.cancelAssociation(associationId, DiscoveryCanceled)
             associationId = 0
-            HyperCarRepo.updateTargetCar(null, null)
+            CarCoreRepo.updateTargetCar(null, null)
         } else if (busy) {
             report(DiscoveryBusy)
         } else {
-            HyperCarRepo.updateTargetCar(mac, name)
+            CarCoreRepo.updateTargetCar(mac, name)
             if (CarCompanionWake.supported(context)) {
                 busy = true
                 val attempt = ++requestId

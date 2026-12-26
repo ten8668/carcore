@@ -1,4 +1,4 @@
-# HyperCar R8 规则
+# CarCore R8 规则
 # 开 isMinifyEnabled=true 后必须保住「Rust 侧按 JNI 名字调用」的 Kotlin 符号，
 # 否则 R8 会改名/裁掉，运行期报 NoSuchMethodError 或 JNI 回调静默失效。
 
@@ -36,7 +36,7 @@
 
 # R8 8.5.2 can merge a resumed local of this coroutine as Object and emit an
 # invalid direct field read. Preserve optimization elsewhere in the app.
--keepclassmembers,allowobfuscation class io.github.hypercar.session.HyperCarRepo {
+-keepclassmembers,allowobfuscation class io.github.hypercar.session.CarCoreRepo {
     java.lang.Object runConnect(...);
     java.lang.Object runConnect$runActivationLoop(...);
 }

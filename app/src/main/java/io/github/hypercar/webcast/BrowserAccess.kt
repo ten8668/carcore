@@ -64,7 +64,7 @@ internal class BrowserTls(val factory: SSLServerSocketFactory, val fingerprint: 
         @Suppress("DEPRECATION")
         fun create(host: String): BrowserTls {
             val pair = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
-            val name = X500Principal("CN=HyperCar")
+            val name = X500Principal("CN=CarCore")
             val time = System.currentTimeMillis()
             val cert = X509V3CertificateGenerator().apply {
                 setSerialNumber(BigInteger(128, SecureRandom()).add(BigInteger.ONE))

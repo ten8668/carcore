@@ -132,7 +132,7 @@ class Iap2SenderSession internal constructor(
     /** 本机真实蓝牙 MAC（0x4300/0x4E0E 的传输标识；真车会校验）。 */
     private val bluetoothMac: String = "02:00:00:00:00:00",
     /** 本机蓝牙名（0x4E09 设备信息）。 */
-    private val deviceName: String = "HyperCar",
+    private val deviceName: String = "CarCore",
     /** 每次拿到/更新端点即回调（0x5703 与 0x4301 各触发一次，保活期 0x4301 重发也触发）。 */
     private val onEndpoint: (CarPlayEndpoint) -> Unit = {},
     /** 用于 MFi 挑战长度与真实证书的按车机持久化记忆；null = 只用进程内内存表（纯 JVM 单测）。 */
@@ -795,7 +795,7 @@ class Iap2SenderSession internal constructor(
                     // 0x5702/0x5703/0x4300/0x4301（只声明 iPod/BMW Apps 那一套：
                     // 0x4C00..0x4C07 / 0x5000 / 0x6800 / 0xAE00 / 0xEA03）。旧实现在这里
                     // throw，runSession 随即关 RFCOMM → 车机见到 iAP2 链路消失就断 ACL →
-                    // 系统广播 ACL 断开 → HyperCarRepo.disconnect() 拆掉整个会话 →
+                    // 系统广播 ACL 断开 → CarCoreRepo.disconnect() 拆掉整个会话 →
                     // 3s 后重新连、重新识别、再拆，周而复始（日志里 10:55~11:01 的
                     // 连上/断开刷屏就是这个环）。
                     //

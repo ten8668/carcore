@@ -13,7 +13,7 @@ import android.media.MediaRecorder
 import androidx.core.content.ContextCompat
 import io.github.hypercar.carui.MusicBridge
 import io.github.hypercar.core.RustCoreBridge
-import io.github.hypercar.session.HyperCarRepo
+import io.github.hypercar.session.CarCoreRepo
 import io.github.hypercar.settings.SettingsStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -174,7 +174,7 @@ object VoiceAssistantController {
     private var focusAppContext: Context? = null
     private var focusRequest: AudioFocusRequest? = null
 
-    /** Called by [HyperCarRepo] when Rust delivers a car microphone PCM frame or end signal. */
+    /** Called by [CarCoreRepo] when Rust delivers a car microphone PCM frame or end signal. */
     fun onCarMicrophonePcm(
         context: Context,
         owner: Long,
@@ -196,7 +196,7 @@ object VoiceAssistantController {
                 vad?.close()
                 vad = null
                 carMicFailedOwner = owner
-                HyperCarRepo.log("VOICE: 车机麦不可用，自动回退手机麦克风 owner=$owner")
+                CarCoreRepo.log("VOICE: 车机麦不可用，自动回退手机麦克风 owner=$owner")
                 startPhoneMicCapture(appCtx, owner)
                 return
             }
@@ -241,7 +241,7 @@ object VoiceAssistantController {
             if (owner != 0L && SettingsStore.carVoiceRecognition && !skipCarMic) {
                 val token = capture.begin(owner)
                 if (runCatching { RustCoreBridge.nativeStartSelfVoice(owner, token) }.getOrDefault(false)) {
-                    HyperCarRepo.log("VOICE: 触发车机麦语音 owner=$owner token=$token")
+                    CarCoreRepo.log("VOICE: 触发车机麦语音 owner=$owner token=$token")
                     pcmChunks.clear()
                     pcmSampleCount = 0
                     vad = RmsEndpointDetector()
@@ -251,7 +251,7 @@ object VoiceAssistantController {
                 }
                 capture.clear()
             }
-            HyperCarRepo.log("VOICE: 手机麦兜底 owner=$owner skipCarMic=$skipCarMic")
+            CarCoreRepo.log("VOICE: 手机麦兜底 owner=$owner skipCarMic=$skipCarMic")
             startPhoneMicCapture(appCtx, owner)
         }
     }
@@ -313,7 +313,7 @@ object VoiceAssistantController {
                     if (done) break
                 }
             } catch (_: IllegalStateException) {
-                HyperCarRepo.log("VOICE: 手机麦克风录音中止")
+                CarCoreRepo.log("VOICE: 手机麦克风录音中止")
             } finally {
                 runCatching { recorder.stop() }
                 runCatching { recorder.release() }
@@ -387,7 +387,7 @@ object VoiceAssistantController {
                 releaseFocus = { resume -> ifCurrent { releaseVoiceAudioFocus(resume) } },
                 scheduleDismiss = { delay -> ifCurrent { scheduleDismiss(delay) } },
                 showError = { error -> ifCurrent { showErrorAndDismiss(error) } },
-                log = HyperCarRepo::log,
+                log = CarCoreRepo::log,
             )
         }
     }
@@ -403,7 +403,7 @@ object VoiceAssistantController {
         releaseFocus: (resumeMusic: Boolean) -> Unit,
         scheduleDismiss: (Long) -> Unit,
         showError: (String) -> Unit,
-        log: (String) -> Unit = HyperCarRepo::log,
+        log: (String) -> Unit = CarCoreRepo::log,
     ) {
         fun publish(update: (VoiceUiState) -> VoiceUiState): Boolean = synchronized(lock) {
             if (!isCurrent()) return false
@@ -565,7 +565,7 @@ object VoiceAssistantController {
             }
             if (resumePausedMusic == null && MusicBridge.state.value.playing) {
                 resumePausedMusic = runCatching { MusicBridge.pauseForVoice() }.getOrNull()
-                if (resumePausedMusic != null) HyperCarRepo.log("VOICE: 暂停当前音乐会话")
+                if (resumePausedMusic != null) CarCoreRepo.log("VOICE: 暂停当前音乐会话")
             }
         }
     }

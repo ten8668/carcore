@@ -12,7 +12,7 @@ import android.os.Looper
 import android.os.SystemClock
 import android.service.notification.NotificationListenerService
 import androidx.core.graphics.drawable.toBitmap
-import io.github.hypercar.session.HyperCarRepo
+import io.github.hypercar.session.CarCoreRepo
 import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
@@ -85,7 +85,7 @@ internal object MusicArtwork {
         bind(ArtworkOwner(sessionRevision, trackRevision, uris, embedded != null))
         if (embedded != null) {
             cached=embedded
-            if (reportedSource != "metadata" && CarUiCaster.running) HyperCarRepo.log("MUSIC-ART: app=$pkg source=metadata bitmap=${embedded.width}x${embedded.height}")
+            if (reportedSource != "metadata" && CarUiCaster.running) CarCoreRepo.log("MUSIC-ART: app=$pkg source=metadata bitmap=${embedded.width}x${embedded.height}")
             reportedSource="metadata"
             return embedded
         }
@@ -123,7 +123,7 @@ internal object MusicArtwork {
                 if (image == null) attemptedAt = SystemClock.elapsedRealtime()
                 if (image != null || reportedSource == "notification") { cached=image; reportedSource=source }
                 // 车机 UI 不在跑时静默：断连后系统仍会反复改 session，会把日志刷满（2026-10-31）
-                if (CarUiCaster.running) HyperCarRepo.log("MUSIC-ART: app=$pkg source=$source bitmap=${image?.width ?: 0}x${image?.height ?: 0}")
+                if (CarUiCaster.running) CarCoreRepo.log("MUSIC-ART: app=$pkg source=$source bitmap=${image?.width ?: 0}x${image?.height ?: 0}")
                 changed()
             }
         }

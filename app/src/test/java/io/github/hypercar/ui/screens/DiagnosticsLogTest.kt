@@ -45,9 +45,9 @@ class DiagnosticsLogTest {
             "NET: ERROR=0x0000, FAILED = 0.0", "VIDEO: error = null rejected=NA",
             "NET: 无异常，未超时，错误数为 0", "重连失败次数：0，超时设置 30s",
             "SESSION 失败次数=0", "NET: Error=0.0% 错误码为 0。", "AUDIO: no error", "PANIC=0 FATAL=false CRASH=0",
-            "AUDIO: lastException=null", "LOG: E:\\Downloads\\logs", "E:/HyperCar/file", "E=0",
+            "AUDIO: lastException=null", "LOG: E:\\Downloads\\logs", "E:/CarCore/file", "E=0",
             "CORE: first IDR ready", "SPIKE: [CARUI-MAP] fps=30",
-            "LOG: ⚠ 已折叠 5 条重复日志", "===== HyperCar 启动 =====",
+            "LOG: ⚠ 已折叠 5 条重复日志", "===== CarCore 启动 =====",
         )) assertNull(line, parseLogLine(line).level)
     }
 }

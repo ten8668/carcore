@@ -16,7 +16,7 @@ import io.github.hypercar.core.CodecSurfaceBridge
 import io.github.hypercar.core.MainScreenFirstFrame
 import io.github.hypercar.navigation.AmapAutoNavigation
 import io.github.hypercar.navigation.AmapUcarAppearance
-import io.github.hypercar.session.HyperCarRepo
+import io.github.hypercar.session.CarCoreRepo
 import io.github.hypercar.shizuku.ShizukuTools
 import io.github.hypercar.spike.IMapCardTouchAdmission
 import io.github.hypercar.spike.InstrumentMapCapture
@@ -125,7 +125,7 @@ object MapPreview {
     private val cardInput = MapCardInputState()
 
     internal fun currentInstrumentMap(): InstrumentMapSource.Binding? = instrumentMap.current?.takeIf {
-        it.displayId == displayId && activeProvider == HyperCarRepo.selfInstrumentProvider &&
+        it.displayId == displayId && activeProvider == CarCoreRepo.selfInstrumentProvider &&
             (activeProvider != MapProvider.AMAP_AUTO || ownsAutoEngine())
     }
     internal fun pauseInstrumentMapForLock(paused: Boolean) = instrumentMap.setPausedForLock(paused)
@@ -171,7 +171,7 @@ object MapPreview {
         dismissRetryAfterFrame(card, card.lastFrameAtMs)
     }
 
-    private fun ownsAutoEngine() = mapEngineOwner?.let { it == HyperCarRepo.projectionOwner.value } == true
+    private fun ownsAutoEngine() = mapEngineOwner?.let { it == CarCoreRepo.projectionOwner.value } == true
 
     internal fun acquireInstrumentMapWrite(binding: InstrumentMapSource.Binding): Long {
         if (activeProvider == MapProvider.AMAP_AUTO && !ownsAutoEngine()) return 0L
@@ -220,7 +220,7 @@ object MapPreview {
     private val wheelZoom = Channel<WheelZoom>(Channel.CONFLATED)
 
     private fun acceptsZoom(zoom: WheelZoom): Boolean {
-        return zoom.matches(HyperCarRepo.mhi2qZoomAttempt, currentInstrumentMap(), MapController.stablePageRequest(zoom.page)) &&
+        return zoom.matches(CarCoreRepo.mhi2qZoomAttempt, currentInstrumentMap(), MapController.stablePageRequest(zoom.page)) &&
             io.github.hypercar.core.RustCoreBridge.nativeMhi2qZoomCurrent(zoom.token) &&
             !MapController.mapPausedForLock && !CarReceiverUi.state.value.limits.blockMapApp &&
             SystemClock.uptimeMillis() - zoom.at in 0..450
@@ -248,11 +248,11 @@ object MapPreview {
                         Mhi2qZoom.run(zoom.map, zoom.direction) { acceptsZoom(zoom) }
                     val sent = if (zoom.page.map) MapController.zoomWhenIdle(::applyZoom)
                         else lock.withLock { injectedTouch == null && queuedTouches.get() == 0 && applyZoom() }
-                    HyperCarRepo.log("MHI2Q: zoom direction=${zoom.direction} display=${zoom.map.displayId} sent=$sent")
+                    CarCoreRepo.log("MHI2Q: zoom direction=${zoom.direction} display=${zoom.map.displayId} sent=$sent")
                 } catch (cancel: kotlinx.coroutines.CancellationException) {
                     throw cancel
                 } catch (e: Exception) {
-                    HyperCarRepo.log("MHI2Q: zoom failed ${e.javaClass.simpleName}")
+                    CarCoreRepo.log("MHI2Q: zoom failed ${e.javaClass.simpleName}")
                 }
             }
         }
@@ -294,15 +294,15 @@ object MapPreview {
                             injectedTouch = remaining?.let { CardTouch(gesture, it) }
                             if (!acceptsCardGesture(gesture)) cancelInjectedTouch()
                             if (action == MotionEvent.ACTION_DOWN && touchLogs++ < 6) {
-                                HyperCarRepo.log("MAP-CARD-TOUCH: DOWN display=${binding.displayId} local=(${packet.event.x.toInt()},${packet.event.y.toInt()}) canvas=${binding.width}x${binding.height}")
+                                CarCoreRepo.log("MAP-CARD-TOUCH: DOWN display=${binding.displayId} local=(${packet.event.x.toInt()},${packet.event.y.toInt()}) canvas=${binding.width}x${binding.height}")
                             }
                         } else {
                             cancelInjectedTouch()
-                            if (acceptsCardGesture(gesture) && touchLogs++ < 12) HyperCarRepo.log("MAP-CARD-TOUCH: 注入失败 $result")
+                            if (acceptsCardGesture(gesture) && touchLogs++ < 12) CarCoreRepo.log("MAP-CARD-TOUCH: 注入失败 $result")
                         }
                     }
                 } catch (error: Exception) {
-                    HyperCarRepo.log("MAP-CARD-TOUCH: ${error.message}")
+                    CarCoreRepo.log("MAP-CARD-TOUCH: ${error.message}")
                 } finally {
                     packet.event.recycle()
                     queuedTouches.decrementAndGet()
@@ -358,7 +358,7 @@ object MapPreview {
     private fun clearCardInput() {
         cardInput.clear()
         runCatching { cancelInjectedTouch() }
-            .onFailure { HyperCarRepo.log("MAP-CARD-TOUCH: 取消手势失败 ${it.message}") }
+            .onFailure { CarCoreRepo.log("MAP-CARD-TOUCH: 取消手势失败 ${it.message}") }
     }
 
     private fun clearMapOutputs() {
@@ -382,7 +382,7 @@ object MapPreview {
 
     /** A quick reconnect can keep both virtual displays and skip prepareProjection entirely. */
     internal suspend fun rebindProjection(context: android.content.Context, current: () -> Boolean) = lock.withLock {
-        val owner = HyperCarRepo.projectionOwner.value ?: return@withLock
+        val owner = CarCoreRepo.projectionOwner.value ?: return@withLock
         if (!current() || stopped) return@withLock
         if (activeProvider == MapProvider.AMAP_AUTO && displayId > 0) {
             if (owner != mapEngineOwner) {
@@ -390,10 +390,10 @@ object MapPreview {
                 fullscreenGpuBridge?.retireClusterSource()
                 instrumentMap.renewProjection()
             }
-            if (!current() || owner != HyperCarRepo.projectionOwner.value) return@withLock
+            if (!current() || owner != CarCoreRepo.projectionOwner.value) return@withLock
             AmapAutoNavigation.bind(context, mapDisplay, MapApps.launchSession, owner)
         }
-        if (owner != mapEngineOwner && current() && owner == HyperCarRepo.projectionOwner.value) {
+        if (owner != mapEngineOwner && current() && owner == CarCoreRepo.projectionOwner.value) {
             // A fast engine handoff can reuse both the display and the TextureView. Retire
             // observations and pending UI from the old engine without disturbing a live map.
             if (_cardRetry.value != null || activeCardRetry != null) _status.value = null
@@ -407,14 +407,14 @@ object MapPreview {
                     surfaceRebind = if (pending) MapCardSurfaceRebind(now) else null)
             }
         }
-        if (!current() || owner != HyperCarRepo.projectionOwner.value) return@withLock
+        if (!current() || owner != CarCoreRepo.projectionOwner.value) return@withLock
         // Expose the new owner only after old sample tickets have been invalidated.
         mapEngineOwner = owner
     }
 
     /** Called under the projection lifecycle lock, before creating the new home display. */
     internal suspend fun prepareProjection(ticket: Long, trace: MainScreenFirstFrame?) = lock.withLock {
-        val owner = HyperCarRepo.projectionOwner.value
+        val owner = CarCoreRepo.projectionOwner.value
         AmapAutoNavigation.stop()
         AmapUcarAppearance.stop()
         CarUiSettings.applySavedMap()
@@ -445,7 +445,7 @@ object MapPreview {
         activeProvider = provider.takeIf { displayId > 0 }
         cardTrace.reset(trace)
         trace?.log("prepare_map", "provider=${provider?.id ?: "none"} retainedMapDisplay=$retainedId presentation=$presentation")
-        HyperCarRepo.log("CARUI-PREVIEW: 重连复用检查 $result presentation=$presentation")
+        CarCoreRepo.log("CARUI-PREVIEW: 重连复用检查 $result presentation=$presentation")
     }
 
     private fun releaseCardBridgeAndSurface(
@@ -492,7 +492,7 @@ object MapPreview {
                         th = h,
                         projectionFps = 60,
                         projectionFailure = { error ->
-                            HyperCarRepo.log("CARUI-PREVIEW: 卡片 GPU 转发异常 ${error.message}")
+                            CarCoreRepo.log("CARUI-PREVIEW: 卡片 GPU 转发异常 ${error.message}")
                         },
                     )
                 }.getOrNull()
@@ -627,7 +627,7 @@ object MapPreview {
         fun reportUnavailable(reason: String, frameFromMs: Long = SystemClock.uptimeMillis()) {
             if (!ownsOutput()) return
             offerRetainedCardRetry(card, frameFromMs)
-            HyperCarRepo.log("CARUI-PREVIEW: reconnect_first_frame unavailable $detail result=$reason")
+            CarCoreRepo.log("CARUI-PREVIEW: reconnect_first_frame unavailable $detail result=$reason")
         }
         if (!canAttach()) {
             reportUnavailable("attachment_unavailable")
@@ -639,7 +639,7 @@ object MapPreview {
         }
         if (detached == "stale") return@withLock
         rebind.claim(SystemClock.uptimeMillis(), card.lastFrameAtMs)
-        HyperCarRepo.log("CARUI-PREVIEW: reconnect_first_frame detach $detail result=$detached")
+        CarCoreRepo.log("CARUI-PREVIEW: reconnect_first_frame detach $detail result=$detached")
         if (!detached.startsWith("OK")) {
             reportUnavailable(detached)
             return@withLock
@@ -649,7 +649,7 @@ object MapPreview {
             attachedAt = SystemClock.uptimeMillis()
             card.frames = newCardFrames()
             val result = SpikeShell.updateProjectionSurface(binder, id, surface)
-            HyperCarRepo.log("CARUI-PREVIEW: reconnect_first_frame attach $detail result=$result")
+            CarCoreRepo.log("CARUI-PREVIEW: reconnect_first_frame attach $detail result=$result")
             result.startsWith("OK")
         }
         if (restored != MapCardSurfaceRestore.ATTACHED) {
@@ -714,7 +714,7 @@ object MapPreview {
             finish(false)
             throw cancelled
         } catch (error: Exception) {
-            HyperCarRepo.log("CARUI-PREVIEW: reconnect_first_frame retry failed ${error.message}")
+            CarCoreRepo.log("CARUI-PREVIEW: reconnect_first_frame retry failed ${error.message}")
             finish(false)
         }
     }
@@ -742,7 +742,7 @@ object MapPreview {
             val state = appContext?.getSystemService(android.hardware.display.DisplayManager::class.java)
                 ?.getDisplay(id)?.state
             if (id <= 0 || state != android.view.Display.STATE_ON || !canRun()) {
-                HyperCarRepo.log("CARUI-PREVIEW: skip_unlock_detach displayId=$id state=$state")
+                CarCoreRepo.log("CARUI-PREVIEW: skip_unlock_detach displayId=$id state=$state")
                 return@withLock false
             }
         }
@@ -838,7 +838,7 @@ object MapPreview {
             val probe = armCardFrame(card, beganAt, deferred = true)
             val attached = SpikeShell.updateDisplaySurface(displayId, output, 0, 0, 0)
             if (!attached.startsWith("OK")) {
-                HyperCarRepo.log("CARUI-PREVIEW: 锁屏期间暂无法接回地图画面 $attached")
+                CarCoreRepo.log("CARUI-PREVIEW: 锁屏期间暂无法接回地图画面 $attached")
                 return false
             }
             if (current()) recordDeferredCardOutput(beganAt, probe)
@@ -850,11 +850,11 @@ object MapPreview {
         return runCatching { route(output, card.width, card.height, MapPresentation.CARD, canStart = ::current) }.onFailure {
             if (it is CancellationException) throw it
             if (!current()) return@onFailure
-            if (MapController.mapPausedForLock) HyperCarRepo.log("CARUI-PREVIEW: 解锁后切换地图卡片失败 ${it.message}")
+            if (MapController.mapPausedForLock) CarCoreRepo.log("CARUI-PREVIEW: 解锁后切换地图卡片失败 ${it.message}")
             else if (retained === mapDisplay) {
                 // A failed card resize must not release the virtual display hosting a live navigation task.
                 offerRetainedCardRetry(card, SystemClock.uptimeMillis())
-                HyperCarRepo.log("CARUI-PREVIEW: 卡片重绑失败，保留高德任务 display=$displayId ${it.message}")
+                CarCoreRepo.log("CARUI-PREVIEW: 卡片重绑失败，保留高德任务 display=$displayId ${it.message}")
             } else failed(it)
         }.isSuccess
     }
@@ -872,7 +872,7 @@ object MapPreview {
         try {
             if (displayId > 0) {
                 val result = SpikeShell.updateDisplaySurface(displayId, null, 0, 0, 0)
-                HyperCarRepo.log("CARUI-PREVIEW: 断开投屏，保留地图/导航 display=$displayId $result")
+                CarCoreRepo.log("CARUI-PREVIEW: 断开投屏，保留地图/导航 display=$displayId $result")
             }
         } finally {
             MapDiagnostics.stop()
@@ -913,11 +913,11 @@ object MapPreview {
                     retention.observe(notification)
                     // Notification lookup crosses a process boundary and may outlive this retirement.
                     if (!retention.idleConfirmed || !current()) return@withLock true
-                    if (HyperCarRepo.hasCurrentSession || !retention.canRelease(notification)) return@withLock false
+                    if (CarCoreRepo.hasCurrentSession || !retention.canRelease(notification)) return@withLock false
                     if (!SpikeShell.releaseDisplay(parkedId, binder).startsWith("OK")) return@withLock false
                     displayId = -1
                     releaseMapTask(terminateProvider = false)
-                    HyperCarRepo.log("CARUI-PREVIEW: 空闲地图虚拟屏已释放 display=$parkedId")
+                    CarCoreRepo.log("CARUI-PREVIEW: 空闲地图虚拟屏已释放 display=$parkedId")
                     true
                 }
                 if (done) break
@@ -980,7 +980,7 @@ object MapPreview {
                 cardFirstFrame = probe, surfaceRebind = surfaceRebind)
             publishCardFrame(probe, reused)
         }
-        HyperCarRepo.log("MAP-SCENE: request provider=${provider.id} display=$displayId from=$presentation to=$nextPresentation size=${w}x$h dpi=$mapDpi canvas=${canvas.width}x${canvas.height} carMode=$carMode fullscreen=$fullscreen")
+        CarCoreRepo.log("MAP-SCENE: request provider=${provider.id} display=$displayId from=$presentation to=$nextPresentation size=${w}x$h dpi=$mapDpi canvas=${canvas.width}x${canvas.height} carMode=$carMode fullscreen=$fullscreen")
         checkMap(canStart?.invoke() != false) { CarUiText(R.string.car_map_recovery_cancelled) }
         if (displayId > 0) {
             // The reused card texture can still show the last frame from before fullscreen.
@@ -993,7 +993,7 @@ object MapPreview {
             }
             val update = SpikeShell.updateDisplaySurface(displayId, output, w, h, mapDpi)
             if (update.contains("missing")) {
-                HyperCarRepo.log("CARUI-PREVIEW: 地图屏失效，重建输出且不强停地图 $update")
+                CarCoreRepo.log("CARUI-PREVIEW: 地图屏失效，重建输出且不强停地图 $update")
                 displayId = -1
                 presentation = null
             } else {
@@ -1020,7 +1020,7 @@ object MapPreview {
                 if (provider.usesCarInterface) runCatching {
                     io.github.hypercar.navigation.AmapLinkProbe.start(context, mapStarted = true)
                 }
-                HyperCarRepo.log("CARUI-PREVIEW: 复用地图任务 $update presentation=$presentation")
+                CarCoreRepo.log("CARUI-PREVIEW: 复用地图任务 $update presentation=$presentation")
                 return displayId
             }
         }
@@ -1078,7 +1078,7 @@ object MapPreview {
             checkMap(session.fallbackToPhone(installed), launch) {
                 CarUiText(R.string.car_map_launch_check, CarUiText(provider.labelRes))
             }
-            HyperCarRepo.log("CARUI-PREVIEW: 高德车机版启动失败，本次投屏回退手机版高德")
+            CarCoreRepo.log("CARUI-PREVIEW: 高德车机版启动失败，本次投屏回退手机版高德")
             // A replacement phone display needs the normal UCar entry, even during Auto recovery.
             return route(output, w, h, nextPresentation, {
                 session === MapApps.launchSession && canStart?.invoke() != false
@@ -1097,13 +1097,13 @@ object MapPreview {
         if (!started) {
             checkMap(recoveringProvider == null) { CarUiText(R.string.car_map_restore_task_failed) }
             checkMap(provider == MapProvider.AMAP, launch) { CarUiText(R.string.car_map_launch_check, CarUiText(provider.labelRes)) }
-            HyperCarRepo.log("CARUI-PREVIEW: 车联入口不可用，回退手机地图 $launch")
+            CarCoreRepo.log("CARUI-PREVIEW: 车联入口不可用，回退手机地图 $launch")
             // Native Ucar activities already support landscape. Compat changes kill the app,
             // so only the portrait-locked phone fallback needs them, once before its launch.
             val entry = phoneFallbackEntry(preferred)
             if (entry == AmapEntry.PHONE_SPLASH && compatProvider != provider) {
                 compatProvider = provider
-                HyperCarRepo.log("CARUI-PREVIEW: ${MapCompat.enable(provider.packageName)}")
+                CarCoreRepo.log("CARUI-PREVIEW: ${MapCompat.enable(provider.packageName)}")
             }
             checkMap(current()) { CarUiText(R.string.car_map_recovery_cancelled) }
             val fallback = SpikeShell.startAmapActivity(id, nextPresentation, entry, ::current)
@@ -1121,8 +1121,8 @@ object MapPreview {
         if (provider == MapProvider.AMAP && carMode && recoveringProvider == null) {
             watchAmapColdStart(mapDisplay, session, nextPresentation)
         }
-        HyperCarRepo.log("CARUI-PREVIEW: ${context.getString(provider.labelRes)}初次启动 display=$displayId carMode=$carMode ${w}x$h dpi=$newDpi presentation=$presentation")
-        if (provider.usesCarInterface) HyperCarRepo.log("CARUI-PREVIEW: 自动巡航跟随${context.getString(provider.labelRes)}原生设置")
+        CarCoreRepo.log("CARUI-PREVIEW: ${context.getString(provider.labelRes)}初次启动 display=$displayId carMode=$carMode ${w}x$h dpi=$newDpi presentation=$presentation")
+        if (provider.usesCarInterface) CarCoreRepo.log("CARUI-PREVIEW: 自动巡航跟随${context.getString(provider.labelRes)}原生设置")
         if (!resumeRetainedCard) _status.value = null
         return displayId
     }
@@ -1157,10 +1157,10 @@ object MapPreview {
                     }
                 },
                 onRecovered = { recovery ->
-                    HyperCarRepo.log("CARUI-PREVIEW: 高德冷启动 Splash 跳转未落地，直接拉起 UcarMapActivity display=$id layout=$layout result=$recovery")
+                    CarCoreRepo.log("CARUI-PREVIEW: 高德冷启动 Splash 跳转未落地，直接拉起 UcarMapActivity display=$id layout=$layout result=$recovery")
                 },
                 onError = { e ->
-                    HyperCarRepo.log("CARUI-PREVIEW: 高德冷启动兜底检测异常 display=$id ${e.javaClass.simpleName}: ${e.message}")
+                    CarCoreRepo.log("CARUI-PREVIEW: 高德冷启动兜底检测异常 display=$id ${e.javaClass.simpleName}: ${e.message}")
                 },
             )
         }
@@ -1208,7 +1208,7 @@ object MapPreview {
         // A projection failure does not authorize ending the user's navigation.
         runCatching { releaseMapTask(terminateProvider = false) }
         _status.value = error.asCarUiText(R.string.car_map_retry_needed)
-        HyperCarRepo.log("CARUI-PREVIEW: ${error.message}")
+        CarCoreRepo.log("CARUI-PREVIEW: ${error.message}")
     }
 }
 

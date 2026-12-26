@@ -355,7 +355,7 @@ fn prepare_source(
         recover_missing_first_frame: cfg.carwith_recover_missing_first_frame,
         cached_system_canvas:system_canvas.filter(|_|system || cfg.denso_outback_hint),
         bt_address:if system && !cfg.hu_bt_address.is_empty() {cfg.hu_bt_address.clone()} else {cfg.device_id.clone()},
-        bt_name:if system && !cfg.hu_bt_name.is_empty() {cfg.hu_bt_name.clone()} else {"HyperCar".into()},
+        bt_name:if system && !cfg.hu_bt_name.is_empty() {cfg.hu_bt_name.clone()} else {"CarCore".into()},
         navigation_updates:cfg.carwith_navigation_enabled || cfg.enable_audio && cfg.independent_navigation_audio,
         microphone:microphone.clone(),vehicle_gps:Some(vehicle_gps.clone()),theme:theme.clone()};
     let (hub,mut events)=CarLifeHub::connect(config,"127.0.0.1".into(),stop.clone(),Some(display.clone()),
@@ -890,7 +890,7 @@ mod tests {
 
     async fn verify_first_idr(expected: FrameOrigin) {
         android_logger::init_once(android_logger::Config::default()
-            .with_max_level(log::LevelFilter::Info).with_tag("HyperCar-IDR-test"));
+            .with_max_level(log::LevelFilter::Info).with_tag("CarCore-IDR-test"));
         use crate::screen::{build_avcc, ScreenCipher, ScreenSender};
         use tokio::{io::AsyncReadExt, net::{TcpListener, TcpStream}};
 

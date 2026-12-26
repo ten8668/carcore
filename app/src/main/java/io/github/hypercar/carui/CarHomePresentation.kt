@@ -27,7 +27,7 @@ import io.github.hypercar.R
 
 /** App-owned home output. Its lifetime belongs to the projection, independent of the phone UI. */
 internal class CarHomePresentation private constructor(context: Context, private val output: VirtualDisplay) :
-    Presentation(context, output.display, R.style.Theme_HyperCar) {
+    Presentation(context, output.display, R.style.Theme_CarCore) {
     private val owners = Owners()
     private var home: CarHomeWindow? = null
     private var released = false
@@ -115,7 +115,7 @@ internal class CarHomePresentation private constructor(context: Context, private
     companion object {
         fun open(context: Context, surface: Surface, width: Int, height: Int, dpi: Int): CarHomePresentation {
             val manager = checkNotNull(context.getSystemService(DisplayManager::class.java))
-            val output = checkNotNull(manager.createVirtualDisplay("HyperCar Home", width, height, dpi, surface,
+            val output = checkNotNull(manager.createVirtualDisplay("CarCore Home", width, height, dpi, surface,
                 DisplayManager.VIRTUAL_DISPLAY_FLAG_PRESENTATION or DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY))
             var presentation: CarHomePresentation? = null
             try {

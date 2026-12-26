@@ -1,4 +1,4 @@
-"""Compare initial TCP SYNs in a Wi-Fi capture with a HyperCar click trace."""
+"""Compare initial TCP SYNs in a Wi-Fi capture with a CarCore click trace."""
 
 import argparse
 from decimal import Decimal
@@ -93,7 +93,7 @@ def compare(rows, anchor, events, car_ips, phone_ips, old_ports):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("log", type=Path, help="HyperCar log containing a click marker")
+    parser.add_argument("log", type=Path, help="CarCore log containing a click marker")
     parser.add_argument("capture", type=Path, help="Wi-Fi pcap or pcapng with decrypted IP traffic")
     parser.add_argument("--car", required=True, action="append", type=ip_address, help="Car source IP; repeat for IPv6")
     parser.add_argument("--phone", required=True, action="append", type=ip_address, help="Phone IP; repeat for IPv6 or an old address")

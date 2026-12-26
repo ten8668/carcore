@@ -141,7 +141,7 @@ internal data class DialerCallNotification(
                 fun text(id: Int) = if (id == 0) null else resources.getString(id)
                 return XiaomiCallActionLabels(text(answer), text(decline), text(hangUp))
             }
-            // Package resources obtained in this process may use HyperCar's app locale. Resolve
+            // Package resources obtained in this process may use CarCore's app locale. Resolve
             // the dialer's system and advertised per-app languages explicitly. Reading another
             // app's selected locale requires privileges a notification listener doesn't have.
             val locales = mutableSetOf<Locale>()

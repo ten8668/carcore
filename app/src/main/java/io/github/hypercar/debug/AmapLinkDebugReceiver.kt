@@ -4,7 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import io.github.hypercar.navigation.AmapLinkProbe
-import io.github.hypercar.session.HyperCarRepo
+import io.github.hypercar.session.CarCoreRepo
 
 /**
  * 受 `android.permission.DUMP` 保护的调试入口：`adb shell am broadcast -a io.github.hypercar.DEBUG_AMAP_LINK`
@@ -14,9 +14,9 @@ class AmapLinkDebugReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         if (intent?.action != ACTION) return
         val start = intent.getBooleanExtra("start", true)
-        HyperCarRepo.log("HUD-DEBUG: 收到调试广播 start=$start")
+        CarCoreRepo.log("HUD-DEBUG: 收到调试广播 start=$start")
         // 顺带验证 MIUI「关联启动」白名单：用本 App 的 uid 直接拉起高德（不走 shell），
-        // 如果 MIUI 弹"允许 HyperCar 启动高德地图"就说明这条路能补齐白名单。
+        // 如果 MIUI 弹"允许 CarCore 启动高德地图"就说明这条路能补齐白名单。
         if (intent.getBooleanExtra("startAmap", false)) {
             val launch = android.content.Intent("com.ucar.intent.action.UCAR").apply {
                 setComponent(
@@ -30,7 +30,7 @@ class AmapLinkDebugReceiver : BroadcastReceiver() {
             }
             val r = runCatching { context.startActivity(launch); "ok" }
                 .getOrElse { it.javaClass.simpleName + ": " + it.message }
-            HyperCarRepo.log("HUD-DEBUG: selfStartAmap=$r")
+            CarCoreRepo.log("HUD-DEBUG: selfStartAmap=$r")
         }
         if (start) AmapLinkProbe.startForDebug(context) else AmapLinkProbe.stopForDebug()
     }

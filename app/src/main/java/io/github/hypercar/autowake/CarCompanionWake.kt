@@ -13,7 +13,7 @@ import android.os.Handler
 import android.os.Looper
 import androidx.core.content.ContextCompat
 import androidx.annotation.ChecksSdkIntAtLeast
-import io.github.hypercar.session.HyperCarRepo
+import io.github.hypercar.session.CarCoreRepo
 import io.github.hypercar.session.ProjectionTargetEpoch
 import io.github.hypercar.settings.SettingsRevision
 import io.github.hypercar.settings.SettingsStore
@@ -35,7 +35,7 @@ object CarCompanionWake {
         if (!associationGate.finish(request.ticket)) return
         request.timeout?.let { mainHandler.removeCallbacks(it) }
         if (pendingAssociation === request) pendingAssociation = null
-        HyperCarRepo.log("COMPANION: $message")
+        CarCoreRepo.log("COMPANION: $message")
         request.result(message)
     }
 
@@ -58,7 +58,7 @@ object CarCompanionWake {
             return
         }
         request.createdId = info.id
-        HyperCarRepo.replaceCompanionAssociation(info.id, address)
+        CarCoreRepo.replaceCompanionAssociation(info.id, address)
         val observing = sync(request.context)
         SettingsRevision.bump()
         finishAssociation(request, if (!observing) "增强发现已授权，但系统观察更新失败，请查看诊断日志"
@@ -105,7 +105,7 @@ object CarCompanionWake {
     @androidx.annotation.RequiresApi(33)
     private fun disassociate(manager: CompanionDeviceManager, info: AssociationInfo) {
         // Retire the exact association before calling Android. A replacement at the same address owns its own ticket.
-        HyperCarRepo.retireCompanionPresence(info.id, info.deviceMacAddress?.toString())
+        CarCoreRepo.retireCompanionPresence(info.id, info.deviceMacAddress?.toString())
         manager.disassociate(info.id)
     }
 
@@ -124,7 +124,7 @@ object CarCompanionWake {
     /** 由设置页显式发起，系统对话框确认后才建立关联；不改自动连接开关。 */
     fun associate(context: Context, pending: (IntentSender) -> Unit, result: (String) -> Unit): Long? {
         fun report(message: String) {
-            HyperCarRepo.log("COMPANION: $message")
+            CarCoreRepo.log("COMPANION: $message")
             result(message)
         }
         val target = SettingsStore.targetCarMac
@@ -148,7 +148,7 @@ object CarCompanionWake {
         val timeout = Runnable { finishAssociation(attempt, "增强发现授权超时，请确认车机蓝牙已开启后重试") }
         attempt.timeout = timeout
         mainHandler.postDelayed(timeout, 30_000)
-        HyperCarRepo.log("COMPANION: 请求系统关联目标车机 $target")
+        CarCoreRepo.log("COMPANION: 请求系统关联目标车机 $target")
         runCatching {
             val filter = BluetoothDeviceFilter.Builder().setAddress(target).build()
             val request = AssociationRequest.Builder().addDeviceFilter(filter).setSingleDevice(true).build()
@@ -161,7 +161,7 @@ object CarCompanionWake {
                     }
                     if (!associationGate.deliverPending(ticket)) return
                     mainHandler.removeCallbacks(timeout)
-                    HyperCarRepo.log("COMPANION: 系统已提供关联确认入口")
+                    CarCoreRepo.log("COMPANION: 系统已提供关联确认入口")
                     runCatching { pending(intentSender) }.onFailure { finishAssociation(attempt, "无法打开系统确认：${it.message}") }
                 }
 
@@ -182,14 +182,14 @@ object CarCompanionWake {
         val cdm = manager(context) ?: return false
         return runCatching {
             val target = SettingsStore.targetCarMac
-            val presence = HyperCarRepo.companionPresence()
+            val presence = CarCoreRepo.companionPresence()
             val associations = cdm.myAssociations
-            val suspended = SettingsStore.autoConnect && !HyperCarRepo.hasCurrentSession &&
+            val suspended = SettingsStore.autoConnect && !CarCoreRepo.hasCurrentSession &&
                 SettingsStore.standbyPaused
             val observe = SettingsStore.autoConnect && !suspended
             if (presence != null && (!presence.address.equals(target, ignoreCase = true) || !observe ||
                     associations.none { info -> info.deviceMacAddress?.toString()?.let { presence.matches(info.id, it) } == true })) {
-                HyperCarRepo.retireCompanionPresence(presence)
+                CarCoreRepo.retireCompanionPresence(presence)
             }
             for (info in associations) {
                 val address = info.deviceMacAddress?.toString() ?: continue
@@ -203,7 +203,7 @@ object CarCompanionWake {
                 }
             }
             true
-        }.onFailure { HyperCarRepo.log("COMPANION: 系统观察更新失败：${it.message}；继续使用 ACL/Wi-Fi 唤醒") }
+        }.onFailure { CarCoreRepo.log("COMPANION: 系统观察更新失败：${it.message}；继续使用 ACL/Wi-Fi 唤醒") }
             .getOrDefault(false)
     }
 
@@ -217,7 +217,7 @@ object CarCompanionWake {
                 disassociate(cdm, it)
             }
             true
-        }.onFailure { HyperCarRepo.log("COMPANION: 解除该车机关联失败 ${it.message}") }.getOrDefault(false)
+        }.onFailure { CarCoreRepo.log("COMPANION: 解除该车机关联失败 ${it.message}") }.getOrDefault(false)
     }
 
     @Suppress("DEPRECATION")
@@ -230,32 +230,32 @@ object CarCompanionWake {
                 disassociate(cdm, info)
             }
             true
-        }.onFailure { HyperCarRepo.log("COMPANION: 解除关联失败：${it.message}") }
+        }.onFailure { CarCoreRepo.log("COMPANION: 解除关联失败：${it.message}") }
             .getOrDefault(false)
         SettingsRevision.bump()
         return removed
     }
 
     fun appeared(context: Context, info: AssociationInfo) {
-        if (!supported(context) || !HyperCarRepo.automaticConnectionAllowed) return
+        if (!supported(context) || !CarCoreRepo.automaticConnectionAllowed) return
         val address = info.deviceMacAddress?.toString() ?: return
         if (!hasAssociation(context, info.id, address)) return
-        val presence = HyperCarRepo.observeCompanionPresence(info.id, address) ?: return
+        val presence = CarCoreRepo.observeCompanionPresence(info.id, address) ?: return
         val now = SystemClock.elapsedRealtime()
-        val hasSession = HyperCarRepo.hasCurrentSession
+        val hasSession = CarCoreRepo.hasCurrentSession
         synchronized(this) {
             val last = lastTrigger?.takeIf { it.first == presence }?.second
             if (!CompanionWakePolicy.shouldTrigger(SettingsStore.autoConnect, SettingsStore.targetCarMac,
                     address, hasSession, now, last)) return
             lastTrigger = presence to now
         }
-        HyperCarRepo.log("COMPANION: 目标车机出现，恢复连接 addr=$address association=${info.id}")
-        runCatching { ContextCompat.startForegroundService(context, HyperCarService.companionIntent(context, presence)) }
-            .onFailure { HyperCarRepo.log("COMPANION: 后台启动失败：${it.message}；可手动连接") }
+        CarCoreRepo.log("COMPANION: 目标车机出现，恢复连接 addr=$address association=${info.id}")
+        runCatching { ContextCompat.startForegroundService(context, CarCoreService.companionIntent(context, presence)) }
+            .onFailure { CarCoreRepo.log("COMPANION: 后台启动失败：${it.message}；可手动连接") }
     }
 
     @androidx.annotation.RequiresApi(33)
     fun disappeared(info: AssociationInfo) {
-        HyperCarRepo.retireCompanionPresence(info.id, info.deviceMacAddress?.toString())
+        CarCoreRepo.retireCompanionPresence(info.id, info.deviceMacAddress?.toString())
     }
 }

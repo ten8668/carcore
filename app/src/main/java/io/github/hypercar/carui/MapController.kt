@@ -8,7 +8,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
 import io.github.hypercar.R
 import io.github.hypercar.core.MainScreenFirstFrame
-import io.github.hypercar.session.HyperCarRepo
+import io.github.hypercar.session.CarCoreRepo
 import io.github.hypercar.spike.IMapCardTouchAdmission
 import io.github.hypercar.spike.SpikeCaster
 import io.github.hypercar.spike.SpikeShell
@@ -249,7 +249,7 @@ object MapController {
                 fun current() = pageRequest.get() === request && !mapPausedForLock &&
                     touchPage.snapshot() == expectedPage && homeCaster === expectedHome && allowed()
                 if (current() && !mapActive) {
-                    HyperCarRepo.log("CARUI-MAP: ${enter(::current)}")
+                    CarCoreRepo.log("CARUI-MAP: ${enter(::current)}")
                 }
                 if (mapActive) request.wasShown = true
                 else pageRequest.compareAndSet(request, PageRequest(false))
@@ -350,7 +350,7 @@ object MapController {
                 query.isNotBlank() -> "destination"
                 else -> "none"
             }
-            HyperCarRepo.log("CARUI-VOICE: 地图请求已发送 provider=${provider.id} display=$targetDisplayId target=$targetKind")
+            CarCoreRepo.log("CARUI-VOICE: 地图请求已发送 provider=${provider.id} display=$targetDisplayId target=$targetKind")
         }
         return when {
             !ok -> VoiceMapResult.FAILED
@@ -369,7 +369,7 @@ object MapController {
             if (!wasFullscreen) kotlinx.coroutines.delay(450)
             val targetDisplayId = mapDisplayId.takeIf { it > 0 } ?: MapPreview.currentDisplayId.takeIf { it > 0 } ?: -1
             if (targetDisplayId <= 0 || !io.github.hypercar.shizuku.ShizukuTools.isReady) {
-                HyperCarRepo.log("CARUI-VOICE: 唤醒小德失败 display=$targetDisplayId shizukuReady=${io.github.hypercar.shizuku.ShizukuTools.isReady}")
+                CarCoreRepo.log("CARUI-VOICE: 唤醒小德失败 display=$targetDisplayId shizukuReady=${io.github.hypercar.shizuku.ShizukuTools.isReady}")
                 return@launch
             }
             val cached = cachedAmapVoiceButton?.takeIf { it.first == W && it.second == H }?.third
@@ -383,9 +383,9 @@ object MapController {
                 if (!ok) {
                     runCatching { io.github.hypercar.shizuku.ShizukuTools.exec("input -d $targetDisplayId tap $cx $cy") }
                 }
-                HyperCarRepo.log("CARUI-VOICE: 唤醒高德小德语音 display=$targetDisplayId tap=($cx,$cy) cached=${cached != null} res=$tapRes")
+                CarCoreRepo.log("CARUI-VOICE: 唤醒高德小德语音 display=$targetDisplayId tap=($cx,$cy) cached=${cached != null} res=$tapRes")
             } else {
-                HyperCarRepo.log("CARUI-VOICE: 未在高德地图页面找到小德语音图标 display=$targetDisplayId")
+                CarCoreRepo.log("CARUI-VOICE: 未在高德地图页面找到小德语音图标 display=$targetDisplayId")
             }
         }
     }
@@ -458,7 +458,7 @@ object MapController {
         scope.launch {
             transitions.withLock {
                 if (pageRequest.get() === request && mapActive && homeCaster === expectedHome)
-                    HyperCarRepo.log("CARUI-MAP: ${exit()}")
+                    CarCoreRepo.log("CARUI-MAP: ${exit()}")
             }
         }
     }
@@ -510,7 +510,7 @@ object MapController {
             if (!current() || !mapPausedForLock || mapActive || homeCaster == null || !canStart()) return@withLock false
             if (action == MapUnlockRecovery.Action.OFFER_RETRY) {
                 lockState.value = LockState.RETRY
-                HyperCarRepo.log("CARUI-MAP: 解锁后未确认地图窗口与画面均已恢复，保留首页并允许重试")
+                CarCoreRepo.log("CARUI-MAP: 解锁后未确认地图窗口与画面均已恢复，保留首页并允许重试")
             } else {
                 lockState.value = LockState.RECOVERING
                 val result = try {
@@ -518,10 +518,10 @@ object MapController {
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (error: Exception) {
-                    HyperCarRepo.log("CARUI-MAP: 地图恢复操作失败 ${error.message}")
+                    CarCoreRepo.log("CARUI-MAP: 地图恢复操作失败 ${error.message}")
                     false
                 }
-                HyperCarRepo.log("CARUI-MAP: 解锁后恢复地图 action=$action result=$result")
+                CarCoreRepo.log("CARUI-MAP: 解锁后恢复地图 action=$action result=$result")
             }
             current()
         }
@@ -544,9 +544,9 @@ object MapController {
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (error: Exception) {
-                    HyperCarRepo.log("CARUI-MAP: 锁屏切换地图卡片失败 ${error.message}")
+                    CarCoreRepo.log("CARUI-MAP: 锁屏切换地图卡片失败 ${error.message}")
                 }
-                HyperCarRepo.log("CARUI-MAP: 锁屏时暂停地图显示和触摸")
+                CarCoreRepo.log("CARUI-MAP: 锁屏时暂停地图显示和触摸")
                 return@withLock
             }
             val now = SystemClock.uptimeMillis()
@@ -557,7 +557,7 @@ object MapController {
             fun mayRestoreFullscreen() = current() && canRestore() && pageRequest.get() === request &&
                 CarReceiverUi.state.value.let { !it.limits.blockMapApp && it.route == null }
             if (request.wasShown && !mapActive && mayRestoreFullscreen()) {
-                HyperCarRepo.log("CARUI-MAP: 恢复全屏 ${enter { mayRestoreFullscreen() && recoveryTarget() == expectedRecovery }}")
+                CarCoreRepo.log("CARUI-MAP: 恢复全屏 ${enter { mayRestoreFullscreen() && recoveryTarget() == expectedRecovery }}")
                 if (!mapActive && mayRestoreFullscreen()) pageRequest.compareAndSet(request, PageRequest(false))
             }
             if (!current()) return@withLock
@@ -570,7 +570,7 @@ object MapController {
             CarUiCaster.cancelHomeLayoutTouches()
             lockState.value = LockState.NORMAL
             MapPreview.pauseInstrumentMapForLock(false)
-            HyperCarRepo.log("CARUI-MAP: 地图窗口和帧已恢复 locked=${locked()}")
+            CarCoreRepo.log("CARUI-MAP: 地图窗口和帧已恢复 locked=${locked()}")
         }
 
     private suspend fun enter(current: () -> Boolean): String {
@@ -603,7 +603,7 @@ object MapController {
             c.startEncoder()
             val surface = c.encoderSurface ?: error("地图编码器没有 InputSurface")
             val overlay = MapHomeOverlay(ctx, c, surface, W, H, plan.fps, provider) { error ->
-                HyperCarRepo.log("CARUI-MAP: 地图画面合成失败 ${error.message}")
+                CarCoreRepo.log("CARUI-MAP: 地图画面合成失败 ${error.message}")
                 scope.launch { transitions.withLock { if (mapCaster === c && mapActive) exit() } }
             }
             mapOverlay = overlay
@@ -701,7 +701,7 @@ object MapController {
 
     private suspend fun cleanupFailed(reason: String) {
         stopImeDiagnostics()
-        HyperCarRepo.log("CARUI-MAP: $reason")
+        CarCoreRepo.log("CARUI-MAP: $reason")
         showMapPage(false)
         finishFullscreenTouch()
         resumeHomeVideo()
@@ -786,7 +786,7 @@ object MapController {
                     fun canStart() = sameOutput() && touchPage.snapshot() == resetPage && !mapPausedForLock
                     val result = MapPreview.resetFullscreenLayout(mapDisplayId, ::canStart, ::sameOutput)
                     if (canStart()) caster.requestSyncFrame()
-                    HyperCarRepo.log("CARUI-MAP: 界面复位 display=$mapDisplayId canvas=${W}x$H $result")
+                    CarCoreRepo.log("CARUI-MAP: 界面复位 display=$mapDisplayId canvas=${W}x$H $result")
                 } finally {
                     resettingFullscreenLayout = false
                 }
@@ -1010,10 +1010,10 @@ object MapController {
         if (!result.startsWith("OK")) {
             if (masked != MotionEvent.ACTION_CANCEL && injectedAdmission === admission) cancelInjectedTouch()
             if (touchLogs++ < 12) {
-                HyperCarRepo.log("CARUI-MAP: motion($action $x,$y) display=$displayId 失败: $result")
+                CarCoreRepo.log("CARUI-MAP: motion($action $x,$y) display=$displayId 失败: $result")
             }
         } else if (touchLogs++ < 6) {
-            HyperCarRepo.log("CARUI-MAP: motion($action $x,$y) display=$displayId OK")
+            CarCoreRepo.log("CARUI-MAP: motion($action $x,$y) display=$displayId OK")
         }
     }
 
@@ -1030,7 +1030,7 @@ object MapController {
         stopImeDiagnostics()
         mapOverlay?.retireFrames()
         runCatching { MapPreview.suspendProjection() }
-            .onFailure { HyperCarRepo.log("CARUI-MAP: 分离地图输出失败 ${it.message}") }
+            .onFailure { CarCoreRepo.log("CARUI-MAP: 分离地图输出失败 ${it.message}") }
         mapOverlay?.close()
         mapOverlay = null
         runCatching { mapCaster?.stop() }

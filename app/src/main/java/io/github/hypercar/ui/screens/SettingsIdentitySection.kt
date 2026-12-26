@@ -40,7 +40,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.unit.dp
-import io.github.hypercar.session.HyperCarRepo
+import io.github.hypercar.session.CarCoreRepo
 import io.github.hypercar.headunit.HeadUnitProfiles
 import io.github.hypercar.settings.PhoneMacSource
 import io.github.hypercar.settings.SettingsRevision
@@ -128,12 +128,12 @@ internal fun IdentitySection() {
             onDismiss = { dialogVisible = false },
             onCleared = {
                 SettingsStore.manualBtMac = null
-                HyperCarRepo.refreshSystemState()
+                CarCoreRepo.refreshSystemState()
                 dialogVisible = false
             },
             onSaved = { value ->
                 SettingsStore.manualBtMac = value
-                HyperCarRepo.refreshSystemState()
+                CarCoreRepo.refreshSystemState()
                 dialogVisible = false
             },
         )

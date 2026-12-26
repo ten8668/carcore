@@ -198,7 +198,7 @@ class CarWithHevcTranscoder private constructor(private val inputHevc: Boolean) 
                     resetEncoder = pair::cleanupEncoder,
                     resetDecoder = pair::cleanupDecoder,
                 ) ?: return@Thread
-                AsyncLogcat.i("HyperCar-Transcode", "hardware ${dec.name} ${width}x$height -> GPU full-screen stretch/sharpen -> ${enc.name} ${targetWidth}x$targetHeight@$fps")
+                AsyncLogcat.i("CarCore-Transcode", "hardware ${dec.name} ${width}x$height -> GPU full-screen stretch/sharpen -> ${enc.name} ${targetWidth}x$targetHeight@$fps")
                 if (!pair.closed) pair.startWorkers(width, height, viewport, fill)
               } catch (error: Throwable) {
                 if (!pair.closed) pair.failure.compareAndSet(null, error)
@@ -227,7 +227,7 @@ class CarWithHevcTranscoder private constructor(private val inputHevc: Boolean) 
                 skipped += pending.size; pending.clear(); pendingBytes = 0
                 if (!hasIdr(data)) {
                     awaitingIdr = true; keyframeNeeded.set(true); skipped++
-                    AsyncLogcat.w("HyperCar-Transcode", "input burst exceeded bound; retire pending references and request fresh source IDR")
+                    AsyncLogcat.w("CarCore-Transcode", "input burst exceeded bound; retire pending references and request fresh source IDR")
                     return
                 }
             }
@@ -303,7 +303,7 @@ class CarWithHevcTranscoder private constructor(private val inputHevc: Boolean) 
                             value(MediaFormat.KEY_CROP_RIGHT), value(MediaFormat.KEY_CROP_BOTTOM),
                         ) ?: assumed
                         content = viewport.forSource(visible, fill)
-                        AsyncLogcat.i("HyperCar-Transcode", "decoder visible=$visible content=$content fill=$fill")
+                        AsyncLogcat.i("CarCore-Transcode", "decoder visible=$visible content=$content fill=$fill")
                     }
                     if (index >= 0) {
                         check(decoded.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM == 0) { "Unexpected decoder EOS" }
@@ -357,7 +357,7 @@ class CarWithHevcTranscoder private constructor(private val inputHevc: Boolean) 
                     if (System.nanoTime() - lastMetrics > 2_000_000_000L) {
                         lastMetrics = System.nanoTime()
                         synchronized(pending) {
-                            AsyncLogcat.i("HyperCar-Transcode", "units in=$queued decoded=$decoded rendered=$rendered encoded=$encoded retiredBeforeIdr=$skipped pending=${pending.size}/$pendingBytes")
+                            AsyncLogcat.i("CarCore-Transcode", "units in=$queued decoded=$decoded rendered=$rendered encoded=$encoded retiredBeforeIdr=$skipped pending=${pending.size}/$pendingBytes")
                         }
                     }
                 }

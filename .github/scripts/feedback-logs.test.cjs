@@ -4,8 +4,8 @@ const { remind } = require('./feedback-logs.cjs')
 const { readFileSync } = require('node:fs')
 const { resolve } = require('node:path')
 
-const cn = '**环境**\n- HyperCar：718\n- 车机：Audi\n**日志**：请优先上传 .txt 日志'
-const en = '**Environment**\n- HyperCar: 718\n- Head unit: Audi\n**Logs**: Attach .txt'
+const cn = '**环境**\n- CarCore：718\n- 车机：Audi\n**日志**：请优先上传 .txt 日志'
+const en = '**Environment**\n- CarCore: 718\n- Head unit: Audi\n**Logs**: Attach .txt'
 const comments = []
 async function run(body, state = 'open') {
   await remind({
@@ -16,7 +16,7 @@ async function run(body, state = 'open') {
 }
 
 test('only a missing-log app report gets a single reminder', async () => {
-  await run('HyperCar feature request')
+  await run('CarCore feature request')
   await run(cn, 'closed')
   for (const log of ['[log.txt](https://github.com/user-attachments/files/1/log.txt)',
     'https://example.org/a.zip?x=1', '18:09:28.944  RTSP#1 TXQ', 'ATTEMPT#1 source=manual']) {
@@ -32,7 +32,7 @@ test('only a missing-log app report gets a single reminder', async () => {
   assert.match(comments.pop().body, /请优先/)
   await run(en)
   assert.match(comments.pop().body, /Please attach/)
-  for (const extra of ['https://github.com/user-attachments/files/123/photo.png', '===== HyperCar startup / observed =====']) {
+  for (const extra of ['https://github.com/user-attachments/files/123/photo.png', '===== CarCore startup / observed =====']) {
     await run(cn + '\n' + extra)
     assert.match(comments.pop().body, /请优先/)
   }
@@ -46,7 +46,7 @@ test('both languages and compact templates request one TXT upload and trigger th
     for (const [, raw] of templates) {
       const body = raw.replaceAll('\\n', '\n')
       assert.equal(body.match(/\*\*(日志|Logs)\*\*/g)?.length, 1)
-      assert.match(body, /HyperCar.*\.txt|\.txt.*HyperCar/)
+      assert.match(body, /CarCore.*\.txt|\.txt.*CarCore/)
       await run(body)
       assert.equal(comments.length, 1)
       comments.length = 0

@@ -20,7 +20,7 @@ CarWith 触摸读取主屏已写出的画布尺寸，通过同一套坐标换算
 
 初始化、编解码和释放均在后台，按硬件加速、尺寸和帧率能力选择命名codec，不使用软件编码器。新旧实例共享生命周期信号量。解码器保留完整参考链，输出画面按目标帧率送入GPU/编码器；输入突发有32包及8MiB稳态/16MiB初始化上限，完整IDR可淘汰未提交旧帧，无法安全续接时等待并请求源IDR。输出队列最多8包/16MiB。硬件异常或持续无输出时，本源轮锁定回退H.264透传，等待SPS/PPS/IDR并保持屏幕加密nonce连续；源重建才重新尝试HEVC。静止页恢复获得新的异步输出期限。
 
-盒子libzjcarlife的sendCmdVideoEncoderInit（样本地址0xfa838）发送0x18007，含width/height/frameRate。手机CarLife会解析这些值，但默认可映射到自己的分辨率档位；实测请求2400×1080、返回1920×1080。手机端 FeatureConfigManager 将 DISABLE_RESOLUTION_OPTION=1 传给 Recorder.useVehicleResolution。HyperCar 在回复功能清单时，若已收到本轮屏幕声明或命中同车画布缓存，就请求按车机尺寸编码。随后 0x18007 取当时最新尺寸，按比例限在 2560×2560 内并对齐偶数。未命中时保留默认选档；0x10008 和源 SPS 用于核对实际结果。libzlink_cp_video_resize是CarPlay resize证据，不能套给CarWith。
+盒子libzjcarlife的sendCmdVideoEncoderInit（样本地址0xfa838）发送0x18007，含width/height/frameRate。手机CarLife会解析这些值，但默认可映射到自己的分辨率档位；实测请求2400×1080、返回1920×1080。手机端 FeatureConfigManager 将 DISABLE_RESOLUTION_OPTION=1 传给 Recorder.useVehicleResolution。CarCore 在回复功能清单时，若已收到本轮屏幕声明或命中同车画布缓存，就请求按车机尺寸编码。随后 0x18007 取当时最新尺寸，按比例限在 2560×2560 内并对齐偶数。未命中时保留默认选档；0x10008 和源 SPS 用于核对实际结果。libzlink_cp_video_resize是CarPlay resize证据，不能套给CarWith。
 
 DiPlay 验证见[验证记录](VALIDATION.md)。
 
